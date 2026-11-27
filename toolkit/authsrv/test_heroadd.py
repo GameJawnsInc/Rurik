@@ -76,6 +76,13 @@ if os.path.join(os.path.dirname(HERE), "schema") not in sys.path:
 import checks                                                # noqa: E402
 import charstore                                             # noqa: E402
 import authsrv                                               # noqa: E402
+import carriedrows                                           # noqa: E402
+
+# 2026-11-27: on a machine with no vault the two attribute tables are absent and
+# attribute_state refuses, so this file died before its first check. Where the
+# world loaded NEITHER table the carried rows stand in (and the run says so);
+# where the overlay is present this call does nothing at all.
+carriedrows.supply_attribute_tables(authsrv.agents.WORLD)
 
 led = checks.Ledger("hero add (SANDBOX-N2)", floor=86)   # 2026-09-25 desk-partycap, from the green run: +6 in section 2b (the per-map cap) and +2 locks; 78 at the 2026-09-23 fix pass (48 in the first cut)
 

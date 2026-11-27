@@ -16227,4 +16227,35 @@ is there, else a named skip). 176 checks bare, floor 176; 178 with the run direc
   Q1-Q6. Floors MEASURED: 24 bare (an empty and a nonexistent RURIK_VAULT), 27 with the
   vault. PROVEN RED by four source mutants (scratch `hq_mutants.py`, `ally_cast_tick`
   re-exec'd): the landing-tick guard removed (1), the start's E4 always sent (3), a commit
-  before the swing's hit (1), no commit (11). ~25 s)
+  before the swing's hit (1), no commit (11). ~25 s),
+  `toolkit/authsrv/test_carriedrows.py` (**2026-11-27, the attribute tables carried for
+  a machine with no vault.** `authsrv.attribute_state` refuses without the
+  `attribute_cost` and `attribute` tables, and both live only in the vault's content
+  overlay -- so in the suite's first bare run seven files died in
+  `AttributeRules.__init__` before a single check, `test_attribspend.py` among them
+  under a docstring saying "no vault". `test_weapons.py` had met the same wall on
+  2026-09-26 and carried the rows itself; they are now in `carriedrows.py`, ONE copy,
+  which `test_weapons.py` imports back and whose section 2b still holds equal to the
+  vault's on any machine that has one. Four ways a carried row goes wrong, a section
+  each. §1 it is WRONG: the twelve costs close on 97 (the wiki's total and
+  `s_attribPoints`' own, studies/heroes 12.4), ids run 0..50 with no gap, and every
+  profession 1..10 has exactly one primary -- figures nobody typed here -- and where
+  the overlay IS loaded the rows are compared to it outright (a declared skip bare).
+  §2 it is used where the real table is: `supply_attribute_tables` gives a world the
+  rows ONLY where it loaded NEITHER table and says so in one printed line; a world
+  that loaded both is left with the SAME objects, silently, and a world holding
+  exactly one is not topped up and still refuses (the control) -- half an overlay is
+  not a bare machine. That "does nothing where the overlay is" is the whole design:
+  it is the form for a test changed where its vault run cannot be tried, unlike
+  `test_weapons.py`'s REPLACE, which was written with both to hand. §3 there are two
+  copies: `test_weapons.py`'s source is read and must import all three names and
+  assign none. §4 nothing calls it: `test_attribbudget.py`, `test_attribspend.py`,
+  `test_heroadd.py`, `test_heroskilltoggle.py` and `test_spawn_burst.py` are read and
+  each must call the supplier. Those five now run bare at their existing floors (78,
+  49 with its one declared skip, 86, 74 with one, 48) and left `suite_needs.toml`;
+  `test_secondary.py` and `test_ingamebuild.py` did NOT -- past the attribute tables
+  they need skills rows the repository does not carry (105 and 2 for the first, Heal
+  Party's for the second) and a machine with no client image cannot measure. Six
+  mutations of
+  `carriedrows.py` each redden it. NOT RUN with a vault: 22 checks and one declared
+  skip bare, floor 22; 23 expected with the overlay. ~1 s)

@@ -73,6 +73,13 @@ if os.path.join(os.path.dirname(HERE), "schema") not in sys.path:
 import checks                                                # noqa: E402
 import charstore                                             # noqa: E402
 import authsrv                                               # noqa: E402
+import carriedrows                                           # noqa: E402
+
+# 2026-11-27: on a machine with no vault the two attribute tables are absent and
+# attribute_state refuses, so this file died before its first check. Where the
+# world loaded NEITHER table the carried rows stand in (and the run says so);
+# where the overlay is present this call does nothing at all.
+carriedrows.supply_attribute_tables(authsrv.agents.WORLD)
 
 led = checks.Ledger("hero skill toggle (DESKWORK-D1 step 6)", floor=74)   # 2026-10-08 RIDERS: 74 = 71 + the hero swap's and set's retail echo + the --no-bar-edit-echo arm, from the green run (79 with the vault: +5 in §5r, the 20261008T132845 tape, a declared skip without it); 2026-09-23, from the green run (53 -> 71 at the fix pass)
 
