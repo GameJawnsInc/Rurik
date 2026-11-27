@@ -22,6 +22,18 @@ Resolution, first hit wins:
 Rules 2-4 are accepted only if the directory is actually there, so a wrong
 guess falls through instead of being returned.
 
+Rule 4 is a WINDOWS path, and off Windows it is not a path at all (2026-11-27).
+`C:\\gd\\Rurik\\vault` has no root on POSIX, so it is a RELATIVE name there: the
+first tool that wrote under it made a directory called `C:\\gd\\Rurik\\vault` in
+whatever the cwd was -- which for a test is the checkout. `.gitignore` covers
+the vault by the name `vault/`, not by that one, and `resolve_out` saw nothing
+wrong, because a path under the "vault" is allowed before the checkout is ever
+tested. One suite run on a Linux container left a portal capture and a session
+store sitting untracked in the tree. So where the constant is not absolute, the
+last resort is `_last_resort`: `vault/` beside the main working tree, which is
+where the vault belongs and which `.gitignore` does cover. On Windows nothing
+changed -- the constant is absolute there and is returned as before.
+
 Two jobs, and the second arrived 2026-09-08: `require_dir()` says where a
 fixture may be READ from, and `resolve_out()` says where a capture may be
 WRITTEN -- refusing every checkout of this repository, since the vault is
@@ -78,7 +90,23 @@ def _resolve():
     if os.path.isdir(cand):
         return cand, "beside this checkout"
 
-    return FALLBACK, "built-in fallback"
+    return _last_resort(FALLBACK, os.path.dirname(common) if common else repo)
+
+
+def _last_resort(fallback, home):
+    """(path, why) when no rule found a vault that is actually there.
+
+    Pure, so both arms can be checked on one machine. `fallback` is returned
+    untouched wherever it is an absolute path -- on Windows, always. Where it is
+    not, it would resolve against the cwd and plant the vault inside whichever
+    checkout the caller happened to be standing in, under a name `.gitignore`
+    does not cover; `home`/vault is absolute, and ignored.
+    """
+    if os.path.isabs(fallback):
+        return fallback, "built-in fallback"
+    return (os.path.join(os.path.abspath(home), "vault"),
+            "no vault found; this is where one belongs, beside the main working "
+            "tree (the built-in fallback is a Windows path)")
 
 
 def vault_root():

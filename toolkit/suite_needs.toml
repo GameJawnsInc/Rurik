@@ -1,0 +1,612 @@
+# What each test file cannot run without. Read by `python toolkit/run_suite.py --bare`.
+#
+# A file with NO row needs nothing but this repository and a stock Python. It is in
+# the bare tier, and a red there is a red: an undeclared need, or a bare-machine
+# defect (`test_bareimport.py` is the record of that class). A row WITHHOLDS its
+# file from the tier, so a row is a claim, and `run_suite.py --bare-audit` is what
+# re-measures it: it runs the withheld files with no vault and reports any that pass.
+#
+#   needs   one or more of:
+#             vault     the owner's vault: live and loopback captures, vaulted client
+#                       builds, the study archive (dat_study/Gw.dat), and the content
+#                       overlay (vault/content) that carries the bulk-extracted rows
+#             windows   a Win32 API, or Windows path semantics. The one need a bare
+#                       run can supply: on Windows a file that needs only this RUNS
+#             blender   a Blender install
+#             capstone  the capstone and pefile packages
+#   why     the blocker AS MEASURED, not as reasoned. A row without one is refused.
+#
+# HOW THESE WERE MEASURED, and what that does not cover. Every row is from one run on
+# 2026-11-27: Linux, Python 3.13, no vault, each file given a RURIK_VAULT that does
+# not exist -- 136 of 281 files green, and these are the other 145. Two limits:
+#
+#   * A file that dies importing a Win32 API shows only that. Its `why` records what
+#     it did NEXT with the bindings stubbed out, which is an experiment on Linux and
+#     not a Windows run; where that reached the vault the row says `vault` too, and
+#     where it reached a real Win32 call, whether the file also needs the vault is
+#     NOT measured. Nobody has yet run `--bare` on Windows. Expect it to find some.
+#   * `needs` is the least the file was seen to lack. Supplying it is necessary and
+#     may not be sufficient.
+#
+# Keep the rows sorted by path. A row naming a file that is not on disk stops
+# `--bare` outright, and `test_run_suite.py` holds that on every machine.
+
+["toolkit/authsrv/test_agentroster.py"]
+needs = ["vault"]
+why = "4 of floor 29 ran; 5 declared skips, the first: the corpus reads whole -- no decrypted live captures in the vault"
+
+["toolkit/authsrv/test_attribbudget.py"]
+needs = ["vault"]
+why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
+
+["toolkit/authsrv/test_attribspend.py"]
+needs = ["vault"]
+why = "dies building AttributeRules: no attribute cost rows, which only the vault's content overlay carries (attribpoints.py --emit-content). Its docstring says 'no vault'; that stopped being so"
+
+["toolkit/authsrv/test_bufflog.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: captures/live is missing (needed for: bufflog's corpus pins read live captures)"
+
+["toolkit/authsrv/test_burrow.py"]
+needs = ["vault"]
+why = "21 of floor 31 ran; 2 declared skips, the first: ArenaNet's own burrow bytes -- no live capture 20260807T143055 on this machine"
+
+["toolkit/authsrv/test_cmsgnames.py"]
+needs = ["vault", "windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it then ran 2 of floor 20: every vault section skips"
+
+["toolkit/authsrv/test_damagepass.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: captures/live is missing (needed for: damagepass corpus pins read the live captures)"
+
+["toolkit/authsrv/test_effects.py"]
+needs = ["vault"]
+why = "44 of floor 95 ran; 6 declared skips, the first: 2. type coverage -- no 'skills' content rows -- the vault overlay is absent (run skilltable.py --emit-content), so the skills this section types cannot be read"
+
+["toolkit/authsrv/test_gapreaders.py"]
+needs = ["vault"]
+why = "2 of floor 4 ran; 1 declared skip: section 2 (the whole live corpus) -- no vault: vault fixture missing: vault/captures/live"
+
+["toolkit/authsrv/test_handshake.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: keys is missing (needed for: the DH parameters both ends must share)"
+
+["toolkit/authsrv/test_heroadd.py"]
+needs = ["vault"]
+why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
+
+["toolkit/authsrv/test_heroinvorder.py"]
+needs = ["vault"]
+why = "9 of floor 27 ran; 2 declared skips, the first: 1. retail's hero container -- no live captures: vault fixture missing: vault/captures/live"
+
+["toolkit/authsrv/test_herokick.py"]
+needs = ["vault"]
+why = "48 of floor 53 ran; 1 declared skip: the tape replay's capture 20260916T150306 is not in the vault"
+
+["toolkit/authsrv/test_heroskilltoggle.py"]
+needs = ["vault"]
+why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
+
+["toolkit/authsrv/test_ingamebuild.py"]
+needs = ["vault"]
+why = "12 checks failed, each behind ValueError 'no attribute cost rows' -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
+
+["toolkit/authsrv/test_itemdetail.py"]
+needs = ["vault"]
+why = "5 of floor 19 ran; 1 declared skip: corpus sections -- vault unavailable: vault fixture missing: vault/captures/live"
+
+["toolkit/authsrv/test_livewire.py"]
+needs = ["vault"]
+why = "7 of floor 23 ran; 1 declared skip: 2. the live corpus -- no live capture corpus at vault/captures/live -- the corpus sections need the owner's vault"
+
+["toolkit/authsrv/test_maxdeclare.py"]
+needs = ["vault"]
+why = "31 of floor 45 ran; 4 declared skips, the first: 1. retail's shield equip -- no live captures: vault fixture missing: vault/captures/live"
+
+["toolkit/authsrv/test_movement_fidelity.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: captures is missing (needed for: the client's position reports -- this test has no other oracle)"
+
+["toolkit/authsrv/test_npcdefs.py"]
+needs = ["vault"]
+why = "no checks ran; 4 declared skips, the first: the corpus frames clean -- no decrypted live captures in the vault"
+
+["toolkit/authsrv/test_partyrow.py"]
+needs = ["vault"]
+why = "3 checks failed: `authsrv.py --party KEY --list-probes` exits 1 with ContentError, no npc row 'def_1480' -- a row that lives only in the vault's content overlay"
+
+["toolkit/authsrv/test_playerbags.py"]
+needs = ["vault"]
+why = "12 of floor 21 ran; 1 declared skip: 1-4. the corpus sections -- no live capture directory at vault/captures/live"
+
+["toolkit/authsrv/test_playerswing.py"]
+needs = ["vault"]
+why = "2 check(s) had already failed, then it exits at vaultpath.require_dir: captures/gamesrv is missing (needed for: swingcensus reads our own captures)"
+
+["toolkit/authsrv/test_pools.py"]
+needs = ["vault"]
+why = "36 of floor 160 ran; 9 declared skips, the first: the live-corpus energy oracle -- no live captures here (vault fixture missing: vault/captures/live"
+
+["toolkit/authsrv/test_population.py"]
+needs = ["vault"]
+why = "2 checks failed, both about the rank Orison acts at under a template's attributes -- it reads a skills row that only the vault's content overlay carries"
+
+["toolkit/authsrv/test_recharge.py"]
+needs = ["vault"]
+why = "9 of floor 10 ran: the corpus section skips (captures/live is missing) and 2 checks fail -- a party body never starts a cast"
+
+["toolkit/authsrv/test_respawn.py"]
+needs = ["vault"]
+why = "31 of floor 46 ran; 1 declared skip: corpus pins -- vault unavailable: vault fixture missing: vault/captures/live"
+
+["toolkit/authsrv/test_rotate.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: captures is missing (needed for: 0x0040's wire evidence is this test's ground truth)"
+
+["toolkit/authsrv/test_secondary.py"]
+needs = ["vault"]
+why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
+
+["toolkit/authsrv/test_shotlabel.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed all 61 checks: the need is the import alone"
+
+["toolkit/authsrv/test_shouts.py"]
+needs = ["vault"]
+why = "no checks ran; 2 declared skips: no skills row for 364 (the vault's content table is not loaded), and captures/live is missing"
+
+["toolkit/authsrv/test_skillloadorder.py"]
+needs = ["vault"]
+why = "3 of floor 18 ran; 2 declared skips, the first: 1. retail's load order -- no live captures: vault fixture missing: vault/captures/live"
+
+["toolkit/authsrv/test_skillword.py"]
+needs = ["vault"]
+why = "1 check failed, the order of a body's spell onto the player, behind '[skills] no content row for skill 322 ... is the vault overlay present?' -- lifecycle timings come from the vault's content overlay"
+
+["toolkit/authsrv/test_smsgnames.py"]
+needs = ["vault"]
+why = "no checks ran; 1 declared skip: the whole file -- no vault: vault fixture missing: vault"
+
+["toolkit/authsrv/test_smsgnames2.py"]
+needs = ["vault"]
+why = "2 of floor 9 ran; 1 declared skip: corpus sections -- vault unavailable: vault fixture missing: vault/captures/live"
+
+["toolkit/authsrv/test_smsgnames3.py"]
+needs = ["vault"]
+why = "6 of floor 42 ran; 1 declared skip: corpus sections -- vault unavailable: vault fixture missing: vault/captures/live"
+
+["toolkit/authsrv/test_smsgsweep.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: captures/live is missing (needed for: the sweep's denominator is what ArenaNet has sent)"
+
+["toolkit/authsrv/test_spawn_burst.py"]
+needs = ["vault"]
+why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
+
+["toolkit/authsrv/test_stalepair.py"]
+needs = ["vault"]
+why = "37 of floor 45 ran; 3 declared skips, the first: 3. session 5, the crash capture -- no capture at vault/captures/gamesrv/authsrv-20260908T183848-c1.jsonl"
+
+["toolkit/authsrv/test_tape.py"]
+needs = ["vault"]
+why = "31 of floor 47 ran; 3 declared skips, the first: real tape -- no live capture 20260807T143055 in this vault"
+
+["toolkit/authsrv/test_tickclock.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: captures/live is missing (needed for: the tick sweep)"
+
+["toolkit/clientpatch/test_cage.py"]
+needs = ["vault", "windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows (after five declared skips for clients not in the vault). With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it then ran 6 of floor 10"
+
+["toolkit/clientpatch/test_dhbuild.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: client is missing (needed for: a pristine client to classify)"
+
+["toolkit/clientpatch/test_footprint.py"]
+needs = ["vault"]
+why = "no checks ran; 1 declared skip: everything -- no pinned client to read: no client to read for build 38797"
+
+["toolkit/clientpatch/test_reskin.py"]
+needs = ["vault"]
+why = "62 of floor 68 ran; 1 declared skip: the real-client half -- no client to read: no client to read for build 38797"
+
+["toolkit/clientscan/movehook/test_movehook.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_agenttap.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed all 24 checks: the need is the import alone"
+
+["toolkit/clientscan/test_areatable.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_attribpoints.py"]
+needs = ["vault"]
+why = "10 of floor 20 ran; 8 declared skips, the first: every check about ArenaNet's own client -- no pristine build in the vault: no client to read for build 38797"
+
+["toolkit/clientscan/test_attribtable.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_avevents.py"]
+needs = ["vault"]
+why = "no checks ran; 1 declared skip: every section -- vault/client unavailable: vault fixture missing: vault/client/2026-04-30_b174de1f2d8d"
+
+["toolkit/clientscan/test_buildid.py"]
+needs = ["vault"]
+why = "3 of floor 39 ran; 2 declared skips, the first: every section -- vault/client unavailable: vault fixture missing: vault/client/2026-04-30_b174de1f2d8d"
+
+["toolkit/clientscan/test_codescan.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_commanderpeek.py"]
+needs = ["vault", "windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it then ran 5 of floor 7: the context-global check needs a vaulted client image"
+
+["toolkit/clientscan/test_commandertrap.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 31 checks with 5 declared skips: the need is the import alone"
+
+["toolkit/clientscan/test_compositetrap.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 83 checks with 2 declared skips: the need is the import alone"
+
+["toolkit/clientscan/test_consttable.py"]
+needs = ["vault"]
+why = "28 of floor 74 ran; 1 declared skip: the corpus, the cross-tool checks, the census, the s_effect overlay and the judgements -- no pristine client in the vault -- sections 5-9 are about ArenaNet's own layout "
+
+["toolkit/clientscan/test_framebus.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_gatetrace.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 35 checks with 1 declared skip: the need is the import alone"
+
+["toolkit/clientscan/test_genericvalue.py"]
+needs = ["vault"]
+why = "no checks ran; 1 declared skip: every section -- vault/client unavailable: vault fixture missing: vault/client/2026-04-30_b174de1f2d8d"
+
+["toolkit/clientscan/test_heroes_table.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_itemmods.py"]
+needs = ["vault"]
+why = "no checks ran; 1 declared skip: the whole file -- no pinned client image: no client to read for build 38797"
+
+["toolkit/clientscan/test_maprows.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_moralestore.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it declares its own skip, 'moralestore is Windows-only', and runs no checks"
+
+["toolkit/clientscan/test_movesync.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it reaches a real CreateToolhelp32Snapshot call; whether it also needs the vault is not measured"
+
+["toolkit/clientscan/test_msghandler.py"]
+needs = ["capstone"]
+why = "no checks ran; its one declared skip: capstone/pefile not installed"
+
+["toolkit/clientscan/test_msgshape.py"]
+needs = ["vault"]
+why = "2 of floor 122 ran; 1 declared skip: every section -- vault/client unavailable: vault fixture missing: vault/client/2026-04-30_b174de1f2d8d"
+
+["toolkit/clientscan/test_noclipscore.py"]
+needs = ["vault"]
+why = "no checks ran; 1 declared skip: the whole file -- needs the archive and sites.h: [Errno 2] No such file or directory: 'vault/dat_study/Gw.dat'"
+
+["toolkit/clientscan/test_pinned.py"]
+needs = ["vault"]
+why = "118 of floor 130 ran; 8 declared skips, the first: identify 2026-04-30_b174de1f2d8d -- not in the vault"
+
+["toolkit/clientscan/test_planecensus.py"]
+needs = ["vault"]
+why = "no checks ran; 1 declared skip: corpus -- no capture corpus at vault/captures/gamesrv"
+
+["toolkit/clientscan/test_policyreplay.py"]
+needs = ["vault"]
+why = "10 of floor 14 ran; 2 declared skips, the first: 3a. the sec015 real log -- missing vault/captures/gamesrv/authsrv-20260826T113824-c1.jsonl -- the capture corpus is vault-only, so this section measures nothing on this "
+
+["toolkit/clientscan/test_probedoc.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 74 checks with 2 declared skips: the need is the import alone"
+
+["toolkit/clientscan/test_routerbench.py"]
+needs = ["vault"]
+why = "33 of floor 58 ran; 3 declared skips, the first: census fidelity -- live captures not on this machine"
+
+["toolkit/clientscan/test_sendsites.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: client is missing"
+
+["toolkit/clientscan/test_sigcorpus.py"]
+needs = ["vault"]
+why = "4 of floor 35 ran: every section skips (client/2026-04-30_b174de1f2d8d is missing) and 2 checks about 'every vaulted build' fail over none"
+
+["toolkit/clientscan/test_skillcast.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_skilltable.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_srctree.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: client/2026-04-30_b174de1f2d8d is missing (needed for: pinned client snapshot)"
+
+["toolkit/clientscan/test_textrec.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/clientscan/test_typenames.py"]
+needs = ["vault"]
+why = "5 of floor 6 ran: the build-38797 byte pins skip (no pinned client image) and 1 check fails -- no content row carries type 16, which the vault's skills overlay supplies"
+
+["toolkit/clientscan/test_worldmap.py"]
+needs = ["vault", "windows"]
+why = "39 of floor 77 ran: sections 3-5 and 7 need a pristine build 38797, and the refusal of the owner's install fails because a C:/ path is a relative name off Windows"
+
+["toolkit/harness/test_abrun.py"]
+needs = ["windows"]
+why = "120 of floor 122 ran: the exclusive-hold probe skips (no Win32 share mode) and the refusal of the owner's install as an output directory fails, because a C:/ path is a relative name off Windows"
+
+["toolkit/harness/test_callouts.py"]
+needs = ["vault"]
+why = "9 of floor 12 ran; 1 declared skip: section 3 (vault frames) -- SystemExit: vault fixture missing: vault/captures/harness/20260820T190917"
+
+["toolkit/harness/test_childjob.py"]
+needs = ["windows"]
+why = "no checks ran: its one declared skip is 'Job Objects and taskkill are Windows-only'"
+
+["toolkit/harness/test_harness.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it reaches a real GetExtendedTcpTable call; whether it also needs the vault is not measured"
+
+["toolkit/harness/test_keytap.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it declares its own skip, 'keytap is Windows-only', and runs no checks"
+
+["toolkit/harness/test_livesession.py"]
+needs = ["vault", "windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it then ran 110 of floor 120: no vaulted loopback session, no staged client"
+
+["toolkit/harness/test_marks.py"]
+needs = ["windows"]
+why = "120 of floor 179 ran: section_bind and section_channel raise at tcptable.py's ctypes.WinDLL, and five sections skip behind them. Its docstring says 'no Windows'; off Windows that is not so"
+
+["toolkit/harness/test_preflight_owner.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it reaches a real OpenProcess call; whether it also needs the vault is not measured"
+
+["toolkit/harness/test_wirecapture.py"]
+needs = ["windows"]
+why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 45 checks with 1 declared skip: the need is the import alone"
+
+["toolkit/mapdata/test_archive.py"]
+needs = ["vault"]
+why = "exits before any check: no study archive (dat_study/Gw.dat), read by a hard-coded path"
+
+["toolkit/mapdata/test_atex.py"]
+needs = ["vault"]
+why = "45 of floor 68 ran; 1 declared skip: everything that needs the archive (sections 4-6) -- no Gw.dat at vault/dat_study/Gw.dat; Sections 0-3 measured the write guard and "
+
+["toolkit/mapdata/test_atexlevel.py"]
+needs = ["vault"]
+why = "48 of floor 63 ran; 2 declared skips, the first: 5-6. retail corpus -- no vault/dat_study"
+
+["toolkit/mapdata/test_blenderimport.py"]
+needs = ["blender"]
+why = "no checks ran; its one declared skip: no Blender found (RURIK_BLENDER unset, none at the default install path, none on PATH)"
+
+["toolkit/mapdata/test_blenderroundtrip.py"]
+needs = ["blender"]
+why = "no checks ran; its one declared skip: no Blender found (RURIK_BLENDER unset, none at the default install path, none on PATH)"
+
+["toolkit/mapdata/test_cpsdata.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: dat_study is missing (needed for: the composite table)"
+
+["toolkit/mapdata/test_datcrc.py"]
+needs = ["vault"]
+why = "its first check fails and it stops: no study archive (dat_study/Gw.dat), read by a hard-coded path"
+
+["toolkit/mapdata/test_datdelta.py"]
+needs = ["windows"]
+why = "2 checks failed, both refusals of the owner's install: a C:/ path is a relative name off Windows, so the guard does not see it as that directory"
+
+["toolkit/mapdata/test_datmove.py"]
+needs = ["windows"]
+why = "1 check failed, the refusal of the owner's install: a C:/ path is a relative name off Windows, so the guard does not see it as that directory"
+
+["toolkit/mapdata/test_datwrite.py"]
+needs = ["windows"]
+why = "2 checks failed, both refusals of the owner's install: a C:/ path is a relative name off Windows, so the guard does not see it as that directory"
+
+["toolkit/mapdata/test_deploy.py"]
+needs = ["vault"]
+why = "247 of floor 251 ran; 1 declared skip: section 2, which needs the archive -- no vault/dat_study/Gw.dat; the borrowed halves are read from it at run time, so this run has measured nothing about what an area "
+
+["toolkit/mapdata/test_dxt1.py"]
+needs = ["vault"]
+why = "52 of floor 55 ran; 1 declared skip: 7. retail levels -- no vault/dat_study"
+
+["toolkit/mapdata/test_envchunk.py"]
+needs = ["vault"]
+why = "17 of floor 28 ran; 1 declared skip: corpus sweep + oracle -- no vault/dat_study/Gw.dat; the floor turns this into a FAIL"
+
+["toolkit/mapdata/test_gwdat.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/mapdata/test_gwenc.py"]
+needs = ["vault"]
+why = "32 of floor 60 ran; 1 declared skip: sections 4 (real rows), 5, 6 and 7 -- no archive at vault/dat_study/Gw.dat; B1 -- the only check that does not assume gwdat is correct -- cannot run, so this run proves "
+
+["toolkit/mapdata/test_gwentropy.py"]
+needs = ["vault"]
+why = "13 of floor 91 ran; 1 declared skip: 4-7. everything measured against real rows -- no archive at vault/dat_study/Gw.dat; sections 1-3 are arithmetic only and cannot substitute for the closures"
+
+["toolkit/mapdata/test_gwmatch.py"]
+needs = ["vault"]
+why = "34 of floor 62 ran; 1 declared skip: 4. real rows -- no archive at vault/dat_study/Gw.dat; synthetic payloads cannot substitute for the row the rung is about"
+
+["toolkit/mapdata/test_iconset.py"]
+needs = ["windows"]
+why = "3 checks failed, the refusals of the owner's install and of the reference copy: C:/ paths are relative names off Windows. Its vault section is a declared skip and costs nothing"
+
+["toolkit/mapdata/test_mapbuild.py"]
+needs = ["vault"]
+why = "46 of floor 99 ran; 1 declared skip: everything that needs the archive (sections 4-8) -- no Gw.dat at vault/dat_study/Gw.dat; Sections 0-3 measured the builder against "
+
+["toolkit/mapdata/test_mapexport.py"]
+needs = ["vault"]
+why = "117 of floor 191 ran; 4 declared skips, the first: 5. the prop-z oracle and its three controls -- no archive at vault/dat_study/Gw.dat"
+
+["toolkit/mapdata/test_mapfile.py"]
+needs = ["vault"]
+why = "34 of floor 59 ran; 1 declared skip: everything that needs the archive (sections 3-7) -- no Gw.dat at vault/dat_study/Gw.dat; Sections 1-2 measured the codec against "
+
+["toolkit/mapdata/test_mapscale.py"]
+needs = ["vault"]
+why = "48 of floor 62 ran; 2 declared skips, the first: section 4, which needs the vault -- no vault in reach; capacity and the install_bytes reconciliation are both archive measurements"
+
+["toolkit/mapdata/test_mdlrefs.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: dat_study is missing (needed for: the reference-list corpus)"
+
+["toolkit/mapdata/test_modelcatalog.py"]
+needs = ["vault"]
+why = "24 of floor 81 ran; 1 declared skip: sections 2-4 -- no study archive at vault/dat_study/Gw.dat"
+
+["toolkit/mapdata/test_modelexport.py"]
+needs = ["vault"]
+why = "27 of floor 63 ran; 5 declared skips, the first: 3. the re-interleave against ArenaNet's own bytes -- no archive at vault/dat_study/Gw.dat"
+
+["toolkit/mapdata/test_modelfile.py"]
+needs = ["vault"]
+why = "32 of floor 70 ran; 5 declared skips, the first: 2. the reference-map census and the f11 oracle -- no archive at vault/dat_study/Gw.dat"
+
+["toolkit/mapdata/test_modelwrite.py"]
+needs = ["vault"]
+why = "14 of floor 20 ran; 2 declared skips, the first: 2. the two unit anchors -- no archive at vault/dat_study/Gw.dat"
+
+["toolkit/mapdata/test_overlay.py"]
+needs = ["windows"]
+why = "1 check failed, the refusal of the owner's install as either archive: a C:/ path is a relative name off Windows"
+
+["toolkit/mapdata/test_pathchunk.py"]
+needs = ["vault"]
+why = "56 of floor 93 ran; 1 declared skip: everything that needs the archive (sections 3-6 and 8-9) -- no Gw.dat at vault/dat_study/Gw.dat; Sections 0-2 and 7 measured both "
+
+["toolkit/mapdata/test_pathmap.py"]
+needs = ["vault"]
+why = "dies with FileNotFoundError: no study archive (dat_study/Gw.dat), read by a hard-coded path"
+
+["toolkit/mapdata/test_playerassembly.py"]
+needs = ["vault"]
+why = "5 of floor 32 ran; 1 declared skip: every vault section -- study archive unavailable: [Errno 2] No such file or directory: 'vault/dat_study/Gw.dat'"
+
+["toolkit/mapdata/test_playerwrite.py"]
+needs = ["vault"]
+why = "no checks ran; 1 declared skip: everything -- study archive unavailable: [Errno 2] No such file or directory: 'vault/dat_study/Gw.dat'"
+
+["toolkit/mapdata/test_props.py"]
+needs = ["vault"]
+why = "81 of floor 99 ran; 1 declared skip: everything that needs the archive (sections 4-9) -- no Gw.dat at vault/dat_study/Gw.dat; Sections 0-3 measured the codec against "
+
+["toolkit/mapdata/test_rebloat.py"]
+needs = ["vault", "windows"]
+why = "22 of floor 28 ran: section 4 needs the study archive, and both refusals of the owner's install fail because a C:/ path is a relative name off Windows"
+
+["toolkit/mapdata/test_refscan.py"]
+needs = ["vault"]
+why = "no checks ran; 1 declared skip: the whole tag-4/tag-6 reading -- the archive is not readable (FileNotFoundError: [Errno 2] No such file or directory: 'vault/dat_study/Gw.dat'), and every check here "
+
+["toolkit/mapdata/test_skelfile.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: dat_study is missing (needed for: the FA1 closure corpus)"
+
+["toolkit/mapdata/test_skelwrite.py"]
+needs = ["vault"]
+why = "33 of floor 69 ran; 1 declared skip: sections 1-3 -- no study archive: vault fixture missing: vault/dat_study"
+
+["toolkit/mapdata/test_soundchunk.py"]
+needs = ["vault"]
+why = "18 of floor 21 ran; 1 declared skip: corpus sweep + oracle -- no vault/dat_study/Gw.dat; the floor turns this into a FAIL"
+
+["toolkit/mapdata/test_spawncheck.py"]
+needs = ["vault"]
+why = "dies with FileNotFoundError: no study archive (dat_study/Gw.dat), read by a hard-coded path"
+
+["toolkit/mapdata/test_stripbuild.py"]
+needs = ["vault"]
+why = "46 of floor 59 ran; 1 declared skip: sections 4-6, which need the archive -- no Gw.dat at vault/dat_study/Gw.dat; Sections 0-3c measured the builder against "
+
+["toolkit/mapdata/test_strippedterrain.py"]
+needs = ["vault"]
+why = "57 of floor 66 ran; 1 declared skip: sections 4-8 (the corpus) -- no vault archive: vault fixture missing: vault/dat_study"
+
+["toolkit/mapdata/test_terrain.py"]
+needs = ["vault"]
+why = "6 of floor 49 ran; 1 declared skip: every archive-backed section -- dat_study is missing (the terrain codec's only real fixture)"
+
+["toolkit/mapdata/test_textwrite.py"]
+needs = ["windows"]
+why = "2 checks failed, both refusals of the owner's install: a C:/ path is a relative name off Windows. Its vault section is a declared skip and costs nothing"
+
+["toolkit/mapdata/test_trnshadow.py"]
+needs = ["vault"]
+why = "14 of floor 24 ran; 1 declared skip: every archive-backed section -- dat_study is missing (tag 7's only real fixture)"
+
+["toolkit/mapdata/test_unitassembly.py"]
+needs = ["vault"]
+why = "16 of floor 57 ran; 3 declared skips, the first: the anchors -- no study archive in the vault"
+
+["toolkit/mapdata/test_unitauthor.py"]
+needs = ["vault"]
+why = "4 of floor 30 ran; 1 declared skip: sections 1-3: FA8 append, key-order insert, whole edit -- sections 1-3 (FA8 append, key-order insert, whole edit): no vault/dat_study/Gw.dat on this machine"
+
+["toolkit/mapdata/test_unitexport.py"]
+needs = ["vault"]
+why = "28 of floor 76 ran; 2 declared skips, the first: 2. the anchors against ArenaNet's own bytes -- no archive at vault/dat_study/Gw.dat"
+
+["toolkit/mapdata/test_wireshells.py"]
+needs = ["vault"]
+why = "18 of floor 35 ran; 1 declared skip: section 2 -- vault fixture missing: vault/captures/live"
+
+["toolkit/schema/test_catalog.py"]
+needs = ["vault"]
+why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
+
+["toolkit/schema/test_codec.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: captures/authsrv is missing (needed for: real client frames are this test's only ground truth)"
+
+["toolkit/schema/test_smsgnames.py"]
+needs = ["vault"]
+why = "8 of floor 15 ran; 1 declared skip: the live-capture wire invariants -- no live captures in the vault -- every wire invariant below is unchecked, which is not the same as passing"
+
+["toolkit/test_contentids.py"]
+needs = ["vault"]
+why = "4 of floor 29 ran; 1 declared skip: everything from section 1 on -- no vault/run/<stamp>/Gw.dat to check against"
+
+["toolkit/test_quests.py"]
+needs = ["vault"]
+why = "117 of floor 138 ran; 4 declared skips, the first: the 38797-family site check -- needs two builds of the family; have []"
+
+["toolkit/test_scrub.py"]
+needs = ["vault"]
+why = "exits at vaultpath.require_dir: captures is missing (needed for: the scrub test reads the real capture tree)"
+
+["toolkit/test_updatecheck.py"]
+needs = ["vault"]
+why = "12 of floor 27 ran; 1 declared skip: the provenance check -- vault/client unavailable: vault fixture missing: vault/client/2026-07-29_221c13772c7a"

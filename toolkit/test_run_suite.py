@@ -10,7 +10,8 @@ harvested from prose that ran 63 of 71, a fixed regex that still missed the one 
 CLAUDE.md names inside a code fence, and a banner search that scored two healthy files
 at 0 checks. Defects 4-5 are 2026-08-14, from making the run concurrent: an alphabetical
 pool that starts its 584s file LAST, and a note of `(no output)` for a test whose entire
-explanation went to stderr.
+explanation went to stderr. Section 8 is 2026-11-27 and a sixth: the first run on a
+machine with no vault, where 145 reds were one fact and hid the three that were not.
 
 No vault, no socket, no client. The halves under test are pure functions over a string,
 a tree and a dict, which is why they can be driven directly instead of by running the
@@ -33,7 +34,10 @@ import run_suite as rs  # noqa: E402
 # section 1 for defect 5 (stderr-only failures). Every check is unconditional and builds
 # its own fixtures, so there is no vault-less variant and no declared skip: a score
 # under the floor means a section crashed.
-LEDGER = checks.Ledger("run_suite: the suite runner's own counting", floor=49)
+# 71 since 2026-11-27, measured: section 8's twenty-two for `--bare`. Three of them
+# read the tracked `suite_needs.toml`, which is in the repository, so the count is
+# still the same on every machine.
+LEDGER = checks.Ledger("run_suite: the suite runner's own counting", floor=71)
 
 
 def section_banner_not_last():
@@ -441,6 +445,142 @@ def section_selection():
               "was scoped", "3 there would hide a failure behind a caveat")
 
 
+def section_bare_tier():
+    """`--bare`, and the two directions a tier can lie in.
+
+    The suite's first run on a machine with no vault -- a Linux container, 2026-11-27
+    -- reported 133 green / 148 red of 281, and 145 of those reds were one fact said
+    145 ways. A tier fixes the report only if it cannot be made to say more than it
+    measured: a file withheld for a reason nobody recorded shrinks the tier and
+    leaves it green, and a file let in on a red its output "explains" is the
+    bare-machine defect class forgiven wholesale. So what a file needs is DECLARED,
+    the declarations are refused when they are not decisions, and everything that
+    acts on them is a pure function this section can drive without a vault to hide.
+    """
+    print("\n8. --bare: what is withheld is declared, and a declaration is a claim")
+    good = {"toolkit/a/test_v.py": {"needs": ["vault"], "why": "exits at require_dir"},
+            "toolkit/a/test_w.py": {"needs": ["windows"], "why": "dies at WinDLL"},
+            "toolkit/a/test_vw.py": {"needs": ["vault", "windows"], "why": "both"}}
+    needs = rs.parse_needs(good)
+    LEDGER.ok(needs["toolkit/a/test_vw.py"] == frozenset({"vault", "windows"})
+              and len(needs) == 3,
+              "a row's needs load as a set, one row per file")
+
+    def refused(table):
+        try:
+            rs.parse_needs(table)
+        except rs.NeedsError as exc:
+            return str(exc)
+        return ""
+
+    why = refused({"toolkit/test_x.py": {"needs": ["valut"], "why": "typo"}})
+    LEDGER.ok("valut" in why and "vault" in why,
+              "a need the runner does not know is REFUSED, naming it and the known "
+              "ones", f"{why!r} -- carried along, a misspelt `valut` withholds its "
+                      f"file for ever, for a need no machine can supply")
+    LEDGER.ok(refused({"toolkit/test_x.py": {"needs": [], "why": "nothing"}}) != "",
+              "an empty `needs` is refused: a row that declares nothing still reads "
+              "as a decision somebody made")
+    why = refused({"toolkit/test_x.py": {"needs": ["vault"]}})
+    LEDGER.ok("why" in why,
+              "and so is a row with no `why`", f"{why!r} -- the blocker was measured "
+              f"and can be written down, or it was not and the row is a guess")
+    LEDGER.ok(refused({"toolkit/test_x.py": {"needs": ["vault"], "why": "   "}}) != "",
+              "a blank `why` is no `why`")
+
+    tests = ["toolkit/a/test_free.py", "toolkit/a/test_v.py", "toolkit/a/test_vw.py",
+             "toolkit/a/test_w.py"]
+    tier, held = rs.bare_split(tests, needs, rs.bare_supplies("posix"))
+    LEDGER.ok(tier == ["toolkit/a/test_free.py"],
+              "off Windows the tier is the files with no row, and only those",
+              f"tier {tier}")
+    LEDGER.ok(held == {"toolkit/a/test_v.py": {"vault"},
+                       "toolkit/a/test_w.py": {"windows"},
+                       "toolkit/a/test_vw.py": {"vault", "windows"}},
+              "and each withheld file carries the needs the run could not meet",
+              f"{ {k: sorted(v) for k, v in held.items()} }")
+    tier, held = rs.bare_split(tests, needs, rs.bare_supplies("nt"))
+    LEDGER.ok(tier == ["toolkit/a/test_free.py", "toolkit/a/test_w.py"],
+              "ON Windows a file that needs only Windows is in the tier: the platform "
+              "is where the run stands, not something a bare machine lacks",
+              f"tier {tier}")
+    LEDGER.ok(held == {"toolkit/a/test_v.py": {"vault"},
+                       "toolkit/a/test_vw.py": {"vault"}},
+              "CONTROL: and being on Windows supplies nothing else -- the vault is "
+              "still withheld, and it is the only need left on the two-need file",
+              f"{ {k: sorted(v) for k, v in held.items()} }")
+    LEDGER.ok(rs.bare_split(tests, {}, set()) == (tests, {}),
+              "with no rows nothing is withheld -- every file is in the tier and a "
+              "red there is a red, never an inferred need")
+
+    LEDGER.ok(rs.dangling_needs(needs, tests + ["toolkit/a/test_other.py"]) == []
+              and rs.dangling_needs(needs, ["toolkit/a/test_v.py"])
+              == ["toolkit/a/test_vw.py", "toolkit/a/test_w.py"],
+              "a row naming a file that is not on disk is found",
+              "the renamed test has no row under its new name, so it would run in "
+              "the tier unexamined; main() stops --bare on this")
+    tally = rs.tally_needs({"a": {"vault"}, "b": {"vault", "windows"}, "c": {"blender"}})
+    LEDGER.ok(tally == "vault 2, windows 1, blender 1",
+              "the report counts PER NEED, in a fixed order, and says so when a "
+              "file is counted twice", f"{tally!r} over 3 files")
+    LEDGER.ok(rs.tally_needs({}) == "none",
+              "and nothing withheld reads as `none`, not as an empty pair of brackets")
+
+    # The vault a bare run hands each file. It must not exist, must differ per file,
+    # and must not leak into the runner's own environment -- a runner that set
+    # RURIK_VAULT on itself would resolve its OWN vault to the invented one, and
+    # --bare-audit's refusal to run beside a real vault would never fire.
+    base = os.path.join(tempfile.gettempdir(), "rurik-bare-never-made")
+    before = os.environ.get("RURIK_VAULT")
+    e0 = rs.bare_env(base, 0, {"PATH": "x", "RURIK_VAULT": "/the/real/one"})
+    e7 = rs.bare_env(base, 7, {"PATH": "x"})
+    LEDGER.ok(e0["RURIK_VAULT"] != e7["RURIK_VAULT"]
+              and e0["RURIK_VAULT"].startswith(base) and e0["PATH"] == "x",
+              "each file gets its OWN vault path under the run's directory, with the "
+              "rest of the environment intact",
+              f"{e0['RURIK_VAULT']} / {e7['RURIK_VAULT']} -- shared, the server one "
+              f"test launches creates it and the next file sees a vault that exists")
+    LEDGER.ok(not os.path.exists(e0["RURIK_VAULT"]) and "/the/real/one" not in
+              e0.values(),
+              "it does not exist, and a RURIK_VAULT already set is REPLACED -- bare "
+              "is a property of the run, so a machine that has a vault runs the "
+              "same tier")
+    LEDGER.ok(os.environ.get("RURIK_VAULT") == before,
+              "and the runner's own environment is untouched")
+
+    marker = "rurik-bare-abc123"
+    said = f"vault fixture missing: /tmp/{marker}/004/vault/captures/live"
+    LEDGER.ok(rs.names_vault(marker, "", said) and rs.names_vault(marker, said, ""),
+              "a red whose output quotes the invented vault is marked as naming it, "
+              "from stdout or stderr")
+    LEDGER.ok(not rs.names_vault(marker, "3 CHECK(S) FAILED", "")
+              and not rs.names_vault(None, said, said),
+              "CONTROL: one that does not is not -- and outside a bare run there is "
+              "no marker, so nothing is ever marked",
+              "the mark is a lead in the note; the verdict stays FAIL either way")
+    LEDGER.ok(rs.exit_code([], "--bare") == 3,
+              "a green bare tier is PARTIAL: exit 3, never 0")
+
+    # THE REAL ROWS, on every machine. --bare stops on a row naming no file, but
+    # --bare is run where there is no vault; this is what goes red on the machine
+    # where the rename happened, in the commit that made it.
+    real = rs.load_needs()
+    found = set(rs.find_tests())
+    LEDGER.ok(len(real) > 20,
+              "the tracked suite_needs.toml loads, and is not empty",
+              f"{len(real)} rows -- two empty sets would make the next check pass")
+    LEDGER.ok(not rs.dangling_needs(real, found),
+              "and every row in it names a test that is on disk",
+              f"dangling: {rs.dangling_needs(real, found)}")
+    tier, held = rs.bare_split(sorted(found), real, rs.bare_supplies("posix"))
+    LEDGER.ok(tier and "toolkit/test_run_suite.py" in tier
+              and "toolkit/test_checks.py" in tier
+              and len(tier) + len(held) == len(found),
+              "the tier and the withheld files partition the suite, and the files "
+              "that prove the runner and the ledger are in the tier",
+              f"{len(tier)} + {len(held)} = {len(found)}")
+
+
 def main():
     section_banner_not_last()
     section_suspect_is_not_zero()
@@ -449,6 +589,7 @@ def main():
     section_refusals()
     section_scheduling()
     section_selection()
+    section_bare_tier()
     return LEDGER.verdict()
 
 

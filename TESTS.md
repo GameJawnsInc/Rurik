@@ -12160,7 +12160,15 @@ the same-tick ALIAS**: the
   quote against 19 is caught, a kind the loader lacks is caught, the list spans a line
   break and stops at its own end, §3.3's numbers are never read). Sabotaged both ways on
   the real document: `map 19` → `map 15` reddens the count check, a renamed marker
-  reddens both. Runs bare: the same 20 with `RURIK_VAULT` at an empty directory),
+  reddens both. Runs bare: the same 20 with `RURIK_VAULT` at an empty directory.
+  **2026-11-27, floor 20 → 21: the link check had been green on Windows by accident.**
+  This file quotes a line of code, `user32["Send" + "Input"]` followed by a
+  parenthesised ellipsis, and the scan read that as a markdown link to a path made of
+  three dots. Win32 strips trailing dots from a path component, so the "path" was the
+  repository root and existed; on Linux it is an ordinary name that does not, and the
+  check went red on a clean tree the first time this file ran off Windows. Inline
+  code spans are now dropped before the scan (`link_targets`), with a control: the
+  quoted call yields no target, and a link whose TEXT is code still yields its own),
   `toolkit/test_run_suite.py` (the suite RUNNER, which did not exist until
   2026-08-13 — 66 test files and **0 scripts that ran them**, so every "the suite is
   green" in this repo's history was a human pasting paths into a shell, which is how
@@ -12235,7 +12243,37 @@ the same-tick ALIAS**: the
   refuses to pool two client builds, and that is how it read on 2026-08-14. The note
   now falls back to stderr, with a control that stdout still wins when it has a line:
   stderr is a fallback, not a louder channel. The banner search stays on stdout alone,
-  because a verdict line is stdout by construction. 49 checks, ~2 s),
+  because a verdict line is stdout by construction. **Section 8 is `--bare`,
+  2026-11-27, floor 49 → 71.** The suite's first run on a machine with no vault — a
+  Linux container holding a clone and nothing else — reported **133 green / 148 red
+  of 281**: a true count nobody could act on, because 145 of the reds were one fact
+  (no vault, or not Windows) and the three that were not had to be found by reading
+  all 148. `--bare` runs the tier that needs neither, and the section holds the two
+  directions a tier can lie in. What a file cannot run without is DECLARED, in
+  `toolkit/suite_needs.toml`, one row per file with the blocker as measured — never
+  inferred from a red, since "red, and its output mentions the vault" describes a
+  bare-machine defect as well as it describes a need. So the loader REFUSES a row
+  that is not a decision: a need it does not know (a misspelt `valut` would withhold
+  its file for ever), an empty `needs`, a missing or blank `why`. The split is pure
+  and driven for both platforms: off Windows the tier is the files with no row; ON
+  Windows a file needing only `windows` is in it, with the control that being on
+  Windows supplies nothing else. Each file of a bare run gets its OWN `RURIK_VAULT`,
+  a path that does not exist, replacing any already set — bare is a property of the
+  run, so the owner's machine runs the same tier — and one per file because a
+  launched server creates "the vault" by writing its session store there, after
+  which the next file would see one (measured: `test_origin.py` is green bare and
+  red in a plain run on the same container, on a portal capture another test had
+  just written). A red whose output quotes that invented path is marked `[NAMES THE
+  MISSING VAULT]` in the note and stays FAIL. A green bare tier exits 3. The last
+  three checks read the REAL manifest on every machine: it loads, it is not empty,
+  every row names a test on disk (a rename on the owner's machine reddens there, in
+  that commit, rather than in the next container), and tier + withheld partition
+  the suite with this file and `test_checks.py` in the tier. Eight mutations of the
+  runner were run against it and each reddens. `--bare-audit`, which runs the
+  WITHHELD files the same way and reports any that pass as a stale row, is `main()`
+  and is not driven here; it was run for real — 145 withheld, 0 stale — and
+  sabotaged both ways (a row removed: red in the tier, marked; a row added for a
+  passing file: STALE, exit 1). 71 checks, ~2 s),
   `toolkit/test_srclint.py` (every `toolkit/` file, for a name a function reads that
   nothing could have bound: `ast.parse` and the whole suite passed a `NameError` into
   a live session on 2026-08-10. It also pins the checker's own vacuity failure — the
@@ -15612,8 +15650,18 @@ also pins that `shotlabel.py` kept the public name while DELETING its own copy o
 the walk, per `refindex.py:161` -- the write guard is imported, not re-typed.
 Section 6 builds a synthetic worktree with git monkeypatched OUT and asserts the
 main checkout is still found by reading the `.git` gitfile, so the guard does not
-quietly weaken on a machine without git. Stdlib only, no vault fixture needed,
-bare-machine safe. 24 checks, floor 23. ~1 s)
+quietly weaken on a machine without git. **Section 1b, 2026-11-27, floor 23 → 26:
+the last resort is a path HERE.** Rule 4's constant is a Windows path; off Windows it
+has no root and was a RELATIVE name, so the first tool to write under it made a
+directory of that name in the cwd — the checkout — where `.gitignore` does not cover
+it and `resolve_out` allows it (a path "under the vault" passes before the checkout
+is tested). One suite run on a Linux container left a portal capture and a session
+store untracked in the tree. `_last_resort` now answers `vault/` beside the main
+working tree wherever the constant is not absolute; both arms are driven directly, so
+the Windows arm (the constant comes back untouched) is checked on Linux and the other
+way round, and a third check holds that whatever rule answers, the vault this machine
+resolves is absolute. Stdlib only, no vault fixture needed, bare-machine safe.
+27 checks, floor 26. ~1 s)
   `toolkit/mapdata/test_modelcatalog.py` (the MODEL CATALOG behind
 `tools/viewer/modelviewer.py` -- the stdlib half of the model browser, `modelcatalog.py`.
 **The headline is a shortcut that the test can refute**: the catalog classifies all

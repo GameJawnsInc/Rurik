@@ -44,7 +44,8 @@ import vaultpath  # noqa: E402
 # 24 on the 2026-09-08 green run. The floor is 23: section 4's ordering control
 # declares a skip when RURIK_VAULT points outside a checkout, and a floor equal
 # to today's total would turn that legitimate configuration into a red suite.
-LEDGER = checks.Ledger("vaultpath: finding the vault, and guarding the write", floor=23)
+# 2026-11-27: section 1b's three, so 27 measured and a floor of 26.
+LEDGER = checks.Ledger("vaultpath: finding the vault, and guarding the write", floor=26)
 
 _TMP = []
 
@@ -84,6 +85,38 @@ def main():
         if saved_env is None:
             os.environ.pop("RURIK_VAULT", None)
         else:
+            os.environ["RURIK_VAULT"] = saved_env
+        vaultpath._resolved = saved_cache
+
+    # ---- 1b. the last resort is a path HERE, on whatever machine here is ------
+    # Rule 4's constant is a Windows path. Off Windows it has no root, so it was a
+    # RELATIVE name: a 2026-11-27 suite run on a Linux container left a directory
+    # called `C:\gd\Rurik\vault` in the checkout with a portal capture inside, under
+    # a name .gitignore does not cover and resolve_out allows (a path "under the
+    # vault" passes before the checkout is tested). Both arms are driven directly,
+    # so the Windows arm is checked on Linux and the other way round.
+    print("\n1b. with no vault anywhere, the last resort is absolute and ignored")
+    home = tmpdir()
+    got, why = vaultpath._last_resort(os.path.join("not", "rooted", "vault"), home)
+    LEDGER.ok(os.path.isabs(got) and got == os.path.join(os.path.abspath(home), "vault"),
+              "a fallback that is not absolute on this platform is NOT returned: the "
+              "answer is vault/ beside the main working tree",
+              f"{got} ({why}) -- a relative answer resolves against the cwd, which "
+              f"for a test is the checkout")
+    rooted = os.path.abspath(os.path.join(home, "elsewhere", "vault"))
+    LEDGER.ok(vaultpath._last_resort(rooted, home) == (rooted, "built-in fallback"),
+              "CONTROL: one that IS absolute comes back untouched -- Windows, where "
+              "the constant is a real path, is unchanged")
+    saved_env = os.environ.pop("RURIK_VAULT", None)
+    saved_cache = vaultpath._resolved
+    try:
+        vaultpath._resolved = None
+        LEDGER.ok(os.path.isabs(vaultpath.vault_root()),
+                  "and with RURIK_VAULT unset the vault this machine resolves is "
+                  "absolute, whichever rule answered",
+                  f"{vaultpath.vault_root()} ({vaultpath.vault_why()})")
+    finally:
+        if saved_env is not None:
             os.environ["RURIK_VAULT"] = saved_env
         vaultpath._resolved = saved_cache
 

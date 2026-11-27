@@ -30,7 +30,8 @@ def run(build):
 
 
 def main():
-    led = checks.Ledger("checks.py itself", floor=20)
+    # 21 measured 2026-11-27 (20 until then; the code-span control is the new one).
+    led = checks.Ledger("checks.py itself", floor=21)
 
     # --- the rule that would have caught test_codec.py in 2026-08 ---------------
     def empty():
@@ -120,6 +121,12 @@ def main():
     dangling = broken_doc_links()
     led.ok(not dangling, "every repo-relative link in the top-level docs resolves",
            "; ".join(f"{d}: {t}" for d, t in dangling[:4]) if dangling else "")
+    quoted = 'the call `self.user32["Send" + "Input"](...)`, see [`a.py`](gone/a.py)'
+    led.ok(link_targets(quoted) == ["gone/a.py"],
+           "CONTROL: `](...)` inside a code span is not a link, and a link whose text "
+           "is code still is",
+           f"{link_targets(quoted)} -- the span's own `...` resolved on Windows only "
+           f"because Win32 drops trailing dots, and failed on Linux")
 
     bad_hashes = unresolvable_hashes()
     if bad_hashes is None:
@@ -271,6 +278,24 @@ def tracked_census():
 TOP_DOCS = ("CLAUDE.md", "PLAN.md", "PLAN-LOG.md", "RUNBOOK.md", "HANDOFF.md", "TESTS.md")
 
 
+def link_targets(text):
+    """Every markdown link target in `text` -- and nothing out of an inline code span.
+
+    `](...)` is link syntax only in PROSE. TESTS.md quotes a line of code,
+    `self.user32["Send" + "Input"](...)`, and the scan read its `](...)` as a link
+    to a path called `...`. On Windows that passed, for a reason that has nothing to
+    do with the document: Win32 strips trailing dots from a path component, so
+    `<root>\\...` IS `<root>` and `os.path.exists` says yes. On Linux `...` is an
+    ordinary name that does not exist, and the check went red on a clean tree
+    (2026-11-27, the first run of this file off Windows). So the check had been
+    green by accident, and a code span is dropped before the scan rather than the
+    dots being special-cased: the same shape with any other argument list would
+    have failed on Windows too. A link whose TEXT is code -- [`x.py`](x.py) --
+    keeps its target; only the span between the backticks goes.
+    """
+    return re.findall(r"\]\(([^)#\s]+)\)", re.sub(r"`[^`\n]*`", "``", text))
+
+
 def broken_doc_links():
     """(doc, target) for every markdown link to a repo path that does not exist."""
     root = repo_root()
@@ -281,7 +306,7 @@ def broken_doc_links():
             continue
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
-        for target in re.findall(r"\]\(([^)#\s]+)\)", text):
+        for target in link_targets(text):
             if target.startswith(("http://", "https://", "mailto:")):
                 continue
             if not os.path.exists(os.path.join(root, target.split("#")[0])):
