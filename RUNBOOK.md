@@ -259,6 +259,61 @@ without a line of code changing. That happened on 2026-08-14. Check
 `python toolkit/test_origin.py` first: if it names two build ids, the vault drifted and
 the other two are downstream of it, not of you.
 
+### On a machine with no vault: the bare tier
+
+A cloud container, a fresh clone on another machine, a CI runner: a clone and a stock
+Python, and nothing else. The suite cannot run there and says so 145 ways — which is
+what it did on 2026-11-27, 133 green / 148 red, with the three reds that meant
+something else buried under the 145 that all meant "the vault is not here" or "this is
+not Windows". So:
+
+```bash
+python toolkit/run_suite.py --bare
+```
+
+**136 of 281 files, 7,740 checks, under a minute**, as measured that day. It runs every
+file that [`toolkit/suite_needs.toml`](toolkit/suite_needs.toml) does not withhold,
+and it is the whole of what a session without the vault can honestly report. Four
+things to know before relying on it:
+
+- **It is partial: green is exit 3, never 0**, and the summary names how many files
+  were withheld and for which need. Report it as "the bare tier, 136 of 281", never as
+  the suite. `python toolkit/run_suite.py` on the machine with the vault is the suite.
+- **A red in the tier is a red.** A file is withheld because a row declares what it
+  cannot run without — never because it failed and its output mentioned the vault.
+  That distinction is the point: a file with no row that fails bare has either an
+  undeclared need or a bare-machine defect (`test_bareimport.py` records that class),
+  and a runner that forgave on appearance would hide the second kind. A red whose
+  output quotes the invented vault path is marked `[NAMES THE MISSING VAULT]` as a
+  lead, and is still FAIL. Decide which it is; add a row only for the first.
+- **Bare is a property of the run, not the machine.** Every file gets its own
+  `RURIK_VAULT`, aimed at a directory that does not exist, so `--bare` reads no vault
+  even where there is one. That is what lets the tier be run on the owner's machine
+  before a push. **It has not been yet**: every row was measured on Linux, and a file
+  that dies importing a Win32 API there shows nothing else. Expect the first `--bare`
+  on Windows to find rows that need `vault` added, and tools that reach the archive
+  or the install by a hard-coded path are not hidden from by `RURIK_VAULT`.
+- **Two things about a fresh clone redden it, and both are the clone's to fix.**
+  `test_precommit.py` requires the commit gate installed
+  (`git config core.hooksPath .githooks`), and `test_checks.py` resolves every commit
+  hash `PLAN.md` §3 stamps, which a shallow clone cannot do
+  (`git fetch --unshallow origin main`, ~16 s). Neither is a need a row should carry.
+
+**The rows are claims, and this re-measures them** — where there is no vault at all:
+
+```bash
+python toolkit/run_suite.py --bare-audit
+```
+
+It runs the 145 WITHHELD files the same way and reports any that pass as `STALE`
+(exit 1). A stale row errs in the quiet direction — a smaller tier that is still
+green — so run it when you touch `suite_needs.toml` or make a test stop needing the
+vault. It refuses on a machine that has a vault, because there a pass proves nothing.
+
+A plain `python toolkit/run_suite.py` on a machine with no vault still runs all 281
+and says up front how many are declared unable to. It will also create `vault/` in the
+checkout (gitignored): a launched server writes its session store there.
+
 Individual files, when you want one answer fast:
 
 ```bash

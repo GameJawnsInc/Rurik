@@ -1311,6 +1311,17 @@ def section7(w, tmp):
     why = refusal(abrun.prepare_out, r"C:\gw\abrun")
     check("live install" in why,
           "and the owner's install is refused as an output directory")
+    if not why and not os.path.isabs(r"C:\gw\abrun"):
+        # Off Windows that name has no root: it is a RELATIVE path, the guard does
+        # not see the owner's install in it, and prepare_out makes a directory called
+        # `C:\gw\abrun` in the cwd -- the checkout, when the suite runs this. The
+        # check above is already red for it; this only takes the litter away, and
+        # only where the name is not absolute, so nothing under a real C:\gw is ever
+        # touched. rmdir, not rmtree: it removes what is empty or nothing.
+        try:
+            os.rmdir(r"C:\gw\abrun")
+        except OSError:
+            pass
 
 
 # ---------------------------------------------------------------------------

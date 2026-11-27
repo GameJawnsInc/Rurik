@@ -285,6 +285,14 @@ tool produced, later cited as if the client had said it.
   so the launch sites had been broken for a day behind a green-looking report. A
   partial run reported as a full one is the same defect as a missing line, from the
   other side. Name the count when you report it.
+- **No vault on this machine — a cloud container, a fresh clone? Then the suite cannot
+  run, and `python toolkit/run_suite.py --bare` is what can.** It runs the files
+  `toolkit/suite_needs.toml` does not withhold (136 of 281 when it landed, 2026-11-27),
+  exits 3 when green because it is NOT the suite, and must be reported as "the bare
+  tier, N of M". A red there is a red: a file is withheld by a declared row, never
+  because it failed and mentioned the vault. A fresh clone also needs
+  `git config core.hooksPath .githooks` and, if shallow, `git fetch --unshallow origin
+  main`. `RUNBOOK.md` §"On a machine with no vault" is the procedure.
 - **A run that measured nothing failed.** Every test routes its verdict through
   `toolkit/checks.py`, and declares a `floor` — the number of checks a healthy run
   executes. Fewer than that, or none at all, is a FAIL naming the shortfall; a

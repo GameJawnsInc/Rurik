@@ -117,6 +117,44 @@ the code that moved. So:
     in `toolkit/` have no test reachable from them at all, and a change confined to one
     of those must not read as an all-clear.
 
+`--bare`: THE TIER A MACHINE WITH NO VAULT CAN RUN, added 2026-11-27. The first run of
+this suite on a machine that was neither Windows nor the owner's -- a Linux container
+holding a clone and nothing else -- reported **133 green / 148 red of 281**. That is a
+true count and a useless report: 145 of the reds were one fact (the vault is not here,
+or this is not Windows), and the three that were not had to be found by reading all
+148 -- a link check that had been green on Windows by an accident of Win32 path
+handling, a commit gate the clone had not installed, and a file red only because the
+vault fallback, a Windows path, had planted a "vault" in the checkout and another test
+had just written a capture into it. A count nobody can act on is the defect this file
+exists to refuse, from a new side.
+
+  * What a file cannot run without is DECLARED, in `suite_needs.toml`, one row per
+    file with the blocker that was measured. Never inferred from a red: "red, and its
+    output mentions the vault" describes a defect as well as it describes a need, and
+    a runner that forgave on that basis would launder exactly the bare-machine
+    defects `test_bareimport.py` was written about. A file with no row is in the
+    tier, and a red there is a red.
+  * A bare run is a property of the RUN, not of the machine. Every file gets its own
+    `RURIK_VAULT`, aimed at a directory that does not exist, so `--bare` reads no
+    vault even where there is one -- the owner's machine can run the same tier the
+    container does, which is the only way the tier can be checked by the one person
+    who also has the full suite. One directory PER FILE, because a server a test
+    launches writes its session store into "the vault" and so creates it: shared, the
+    file that ran second would see a vault that exists, and its verdict would depend
+    on the scheduler.
+  * It is PARTIAL and exits 3 when green, never 0, and it prints what it withheld and
+    for which need. Same rule as `--since` and `--only`, for the same reason.
+  * `--bare-audit` is what keeps the declarations honest. It runs the WITHHELD files
+    under the same conditions and reports any that pass: a row nothing checks is a
+    wish, and the direction a stale row errs in is the quiet one -- a smaller tier
+    that is still green. It refuses on a machine that has a vault, because several
+    tools reach the archive by a hard-coded path that `RURIK_VAULT` cannot hide, and
+    there a pass proves nothing about the row.
+
+The needs are few on purpose. `windows` is the only one a bare run can supply, because
+it is where the run is standing rather than something installed: on Windows a file
+that needs only that is in the tier.
+
 `python toolkit/run_suite.py`, with no flags, is the suite. Nothing else is.
 
     python toolkit/run_suite.py                 # everything, concurrently
@@ -125,6 +163,8 @@ the code that moved. So:
     python toolkit/run_suite.py --jobs 1        # one at a time, the old behaviour
     python toolkit/run_suite.py --only mapdata  # substring filter on the path
     python toolkit/run_suite.py --list          # what would run, and stop
+    python toolkit/run_suite.py --bare          # the tier that needs no vault
+    python toolkit/run_suite.py --bare-audit    # do the withheld files still need it
 
 Exit code is 0 only when every file passed, none was SUSPECT, and every file RAN.
 """
@@ -134,10 +174,13 @@ import json
 import io
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+import tomllib
 from concurrent.futures import ThreadPoolExecutor
 
 TIMINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -145,10 +188,26 @@ TIMINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import vaultpath  # noqa: E402
 
 PASS = "PASS"
 FAIL = "FAIL"
 SUSPECT = "SUSPECT"
+
+NEEDS_FILE = os.path.join(HERE, "suite_needs.toml")
+
+# Everything a row in `suite_needs.toml` may name, in the order the report lists them.
+# A need this dict does not hold is REFUSED at load rather than carried along: a
+# misspelt `valut` would otherwise withhold its file for ever, for a reason no machine
+# could supply and no audit would question.
+KNOWN_NEEDS = {
+    "vault": "the owner's vault: captures, client builds, Gw.dat, the content overlay",
+    "windows": "Windows: a Win32 API, or Windows path semantics",
+    "blender": "a Blender install",
+    "capstone": "the capstone and pefile packages",
+}
 
 
 def find_tests(root=None):
@@ -235,18 +294,126 @@ def keep_failure(rel, stdout, stderr):
         return None
 
 
-def run_one(rel, root=None, python=None):
+def run_one(rel, root=None, python=None, env=None, marker=None):
     root = root or ROOT
     t0 = time.time()
     p = subprocess.run([python or sys.executable, rel], cwd=root,
                        capture_output=True, text=True,
-                       encoding="utf-8", errors="replace")
+                       encoding="utf-8", errors="replace", env=env)
     status, checks, note = parse_result(p.stdout, p.returncode, p.stderr)
     if status != "PASS":
+        if names_vault(marker, p.stdout, p.stderr):
+            note = "[NAMES THE MISSING VAULT] " + note
         kept = keep_failure(rel, p.stdout, p.stderr)
         if kept:
             note = "%s  [output: %s]" % (note, kept)
     return status, checks, note, time.time() - t0
+
+
+class NeedsError(ValueError):
+    """`suite_needs.toml` says something this runner will not act on."""
+
+
+def parse_needs(table):
+    """{test path: frozenset(needs)} from the parsed manifest, or NeedsError.
+
+    Pure over a dict, so every refusal can be driven without a file. Each one is a row
+    that would otherwise be obeyed: an unknown need withholds a file for ever, an empty
+    list declares nothing while reading as a decision, and a row with no `why` is a
+    guess -- the blocker was either measured, in which case it can be written down,
+    or it was not, in which case the row should not exist.
+    """
+    out = {}
+    for rel, row in table.items():
+        if not isinstance(row, dict):
+            raise NeedsError(f"{rel!r} is not a table")
+        needs = row.get("needs")
+        if (not isinstance(needs, list) or not needs
+                or not all(isinstance(n, str) for n in needs)):
+            raise NeedsError(f"{rel}: `needs` must be a non-empty list of names; a "
+                             f"file that needs nothing has no row")
+        unknown = sorted(set(needs) - set(KNOWN_NEEDS))
+        if unknown:
+            raise NeedsError(f"{rel}: unknown need(s) {', '.join(unknown)} -- known: "
+                             f"{', '.join(KNOWN_NEEDS)}")
+        why = row.get("why")
+        if not isinstance(why, str) or not why.strip():
+            raise NeedsError(f"{rel}: no `why` -- a need is declared with the blocker "
+                             f"that was measured, or not declared")
+        out[rel] = frozenset(needs)
+    return out
+
+
+def load_needs(path=NEEDS_FILE):
+    """The manifest, parsed. Raises (OSError, TOMLDecodeError, NeedsError), on purpose.
+
+    Unlike `load_timings` this does NOT swallow. The timings are a hint, and a bad
+    hint costs a badly-packed pool; these rows decide which files a bare run leaves
+    out, and "could not read them, so nothing is withheld" and "so everything is" are
+    both reports about a tier nobody chose.
+    """
+    with open(path, "rb") as fh:
+        return parse_needs(tomllib.load(fh))
+
+
+def bare_supplies(os_name=None):
+    """What a bare run still has: the platform it stands on, and nothing installed."""
+    return {"windows"} if (os_name or os.name) == "nt" else set()
+
+
+def bare_split(tests, needs, supplies):
+    """(tier, withheld). `withheld` maps a file to the needs this run cannot meet."""
+    tier, withheld = [], {}
+    for t in tests:
+        lack = needs.get(t, frozenset()) - set(supplies)
+        if lack:
+            withheld[t] = lack
+        else:
+            tier.append(t)
+    return tier, withheld
+
+
+def dangling_needs(needs, tests):
+    """Rows naming a file that is not on disk -- a rename the manifest never heard of.
+
+    Refused rather than ignored: the renamed test has no row under its new name, so it
+    is in the tier now, and whether it belongs there is exactly what the stale row was
+    recording.
+    """
+    return sorted(set(needs) - set(tests))
+
+
+def tally_needs(withheld):
+    """`vault 121, windows 27` -- per need, so the counts can sum past the file count."""
+    return ", ".join(f"{name} {n}" for name, n in
+                     ((name, sum(1 for lack in withheld.values() if name in lack))
+                      for name in KNOWN_NEEDS) if n) or "none"
+
+
+def bare_env(base, n, environ=None):
+    """The environment one file of a bare run gets: a vault that is not there, its own.
+
+    Honoured by `vaultpath` even though it points at nothing -- that is rule 1 there,
+    written so a typo is reported rather than replaced, and it is what makes a bare
+    run possible on a machine that has a vault. Numbered per file: see the module
+    docstring for what a shared one does to the second file that runs.
+    """
+    env = dict(os.environ if environ is None else environ)
+    env["RURIK_VAULT"] = os.path.join(base, "%03d" % n, "vault")
+    return env
+
+
+def names_vault(marker, stdout, stderr):
+    """True when a bare run's output quotes the vault path this runner invented for it.
+
+    `marker` is the one path component that exists nowhere else -- the temporary
+    directory's own name -- so finding it is not a guess about what the file meant:
+    something resolved the vault and said it was missing. A component rather than the
+    whole path because a traceback prints a Windows path with its backslashes
+    doubled. It is still only a lead -- an undeclared need and a bare-machine defect
+    both print it -- which is why it lands in the note and never in the verdict.
+    """
+    return bool(marker) and (marker in (stdout or "") or marker in (stderr or ""))
 
 
 def changed_since(ref, root=None):
@@ -449,6 +616,13 @@ def main():
     ap.add_argument("--since", metavar="REF", default=None,
                     help="only tests reachable from what changed vs REF (e.g. HEAD, "
                          "main). PARTIAL: exits 3 when green, never 0")
+    ap.add_argument("--bare", action="store_true",
+                    help="the tier a machine with no vault can run: every file that "
+                         "suite_needs.toml does not withhold, each with RURIK_VAULT "
+                         "aimed at nothing. PARTIAL: exits 3 when green, never 0")
+    ap.add_argument("--bare-audit", action="store_true",
+                    help="run the files --bare WITHHOLDS, the same way, and report any "
+                         "that pass: a declaration nothing re-measures is a wish")
     a = ap.parse_args()
 
     everything = find_tests()
@@ -464,6 +638,48 @@ def main():
     if a.only:
         tests = [t for t in tests if a.only in t]
         partial = partial or f"--only {a.only}"
+
+    bare = a.bare or a.bare_audit
+    withheld = {}
+    here_vault = os.path.isdir(vaultpath.vault_root())
+    if bare:
+        if a.bare and a.bare_audit:
+            print("--bare and --bare-audit are two runs: the tier, and the files it "
+                  "withholds. Pick one.")
+            return 2
+        try:
+            needs = load_needs()
+        except (OSError, tomllib.TOMLDecodeError, NeedsError) as exc:
+            print(f"cannot read {os.path.relpath(NEEDS_FILE, ROOT)}: {exc}\n"
+                  f"  Those rows decide what a bare run leaves out, so there is no "
+                  f"tier to run without them.")
+            return 2
+        gone = dangling_needs(needs, everything)
+        if gone:
+            print(f"{os.path.relpath(NEEDS_FILE, ROOT)} names {len(gone)} file(s) "
+                  f"that are not on disk: {', '.join(gone[:4])}"
+                  + (" ..." if len(gone) > 4 else ""))
+            print("  A renamed test has no row under its new name, so it would run in "
+                  "the tier unexamined.\n  Fix the rows first.")
+            return 2
+        tier, withheld = bare_split(tests, needs, bare_supplies())
+        if a.bare_audit:
+            if here_vault:
+                # Refused, not warned about. Several tools open the study archive by
+                # a hard-coded path, so RURIK_VAULT cannot hide THIS vault from them;
+                # a withheld file that passes here has shown nothing about its row.
+                print(f"--bare-audit refuses on a machine that has a vault "
+                      f"({vaultpath.vault_root()}, via {vaultpath.vault_why()}).\n"
+                      f"  RURIK_VAULT cannot hide it from the tools that reach the "
+                      f"archive by a hard-coded path,\n  so a withheld file passing "
+                      f"here says nothing about whether its row is stale.\n  Run it "
+                      f"where there is no vault at all.")
+                return 2
+            tests = sorted(withheld)
+            partial = (f"{partial} + " if partial else "") + "--bare-audit"
+        else:
+            tests = tier
+            partial = (f"{partial} + " if partial else "") + "--bare"
     if not tests:
         # "Nothing to run" is the most dangerous thing this tool can say, so it never
         # says it quietly and never says it with exit 0. Eleven modules in `toolkit/`
@@ -481,6 +697,8 @@ def main():
         for t in tests:
             print(t)
         print(f"\n{len(tests)} file(s)")
+        if a.bare:
+            print(f"{len(withheld)} withheld: {tally_needs(withheld)}")
         return 0
 
     jobs = max(1, a.jobs)
@@ -491,13 +709,42 @@ def main():
         vs = f" vs {a.since}" if a.since else ""
         print(f"PARTIAL RUN -- {len(tests)} of {len(everything)} test file(s), "
               f"selected by {partial}{vs}.")
+        if a.bare:
+            print(f"THE BARE TIER: {len(withheld)} file(s) withheld for a need this run "
+                  f"cannot meet ({tally_needs(withheld)}).\nEvery file gets a "
+                  f"RURIK_VAULT that does not exist, so no vault is read -- here or "
+                  f"anywhere.")
+        if a.bare_audit:
+            print(f"THE AUDIT: these are the files --bare withholds "
+                  f"({tally_needs(withheld)}), run the way it would run them.\nEach "
+                  f"is EXPECTED to fail; one that passes has a stale row.")
         print("This is NOT the suite and must not be reported as one.\n")
+    elif not here_vault:
+        # Said BEFORE the run, because afterwards it is 145 separate reds. A plain run
+        # is still the suite and still runs everything: this changes no verdict.
+        try:
+            lacking = bare_split(tests, load_needs(), bare_supplies())[1]
+        except (OSError, tomllib.TOMLDecodeError, NeedsError):
+            lacking = {}
+        print(f"NO VAULT ON THIS MACHINE: {vaultpath.vault_root()} is not there "
+              f"({vaultpath.vault_why()}).")
+        if lacking:
+            print(f"{len(lacking)} of these {len(tests)} file(s) are declared unable "
+                  f"to run here ({tally_needs(lacking)}) and will be red for that "
+                  f"alone.")
+        print("`python toolkit/run_suite.py --bare` runs the tier that can.\n")
     print(f"{len(tests)} test file(s), {jobs} at a time"
           f" ({known} with a recorded time to schedule by)\n", flush=True)
 
     results = {}
     lock = threading.Lock()
     t_all = time.time()
+    # In an audit a PASS is the finding, so the tags change places with it.
+    tags = ({PASS: "[STALE]", FAIL: "[need]", SUSPECT: "[need]"} if a.bare_audit
+            else {PASS: "[PASS]", FAIL: "[FAIL]", SUSPECT: "[SUSP]"})
+    base = tempfile.mkdtemp(prefix="rurik-bare-") if bare else None
+    marker = os.path.basename(base) if bare else None
+    slot = {rel: n for n, rel in enumerate(order)}
 
     def work(rel):
         # A worker that raises must cost ONE file, not the run. `pool.map` re-raises on
@@ -505,18 +752,25 @@ def main():
         # would discard 93 finished results and report a traceback instead of a count,
         # which is the same "no number at all" outcome the module docstring is about.
         try:
-            status, checks, note, dt = run_one(rel)
+            env = bare_env(base, slot[rel]) if bare else None
+            status, checks, note, dt = run_one(rel, env=env, marker=marker)
         except Exception as exc:                                   # noqa: BLE001
             status, checks, note, dt = FAIL, None, f"runner raised: {exc!r}", 0.0
         with lock:
             results[rel] = (status, checks, note, dt)
-            tag = {PASS: "[PASS]", FAIL: "[FAIL]", SUSPECT: "[SUSP]"}[status]
             shown = "   -" if checks is None else f"{checks:>4}"
-            print(f"  {len(results):>3}/{len(tests)} {tag} {rel:<50} "
+            print(f"  {len(results):>3}/{len(tests)} {tags[status]} {rel:<50} "
                   f"{shown} checks {dt:7.1f}s", flush=True)
 
-    with ThreadPoolExecutor(max_workers=jobs) as pool:
-        list(pool.map(work, order))
+    try:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            list(pool.map(work, order))
+    finally:
+        # Whatever a launched server wrote into its invented vault goes with it. It
+        # is loopback traffic between two of our own processes under a synthetic
+        # credential, and it was never in a checkout.
+        if base:
+            shutil.rmtree(base, ignore_errors=True)
 
     # The report is rebuilt in PATH order, never completion order, so that a parallel
     # run and a serial one produce byte-comparable output. Finishing order is a fact
@@ -531,21 +785,37 @@ def main():
         if checks:
             total += checks
         shown = "   -" if checks is None else f"{checks:>4}"
-        tag = {PASS: "[PASS]", FAIL: "[FAIL]", SUSPECT: "[SUSP]"}[status]
-        print(f"{tag} {rel:<52} {shown} checks {dt:7.1f}s"
+        print(f"{tags[status]} {rel:<52} {shown} checks {dt:7.1f}s"
               + (f"  {note[:70]}" if note else ""))
-        if status != PASS:
+        if a.bare_audit:
+            if status == PASS:
+                bad.append((rel, "STALE", "passes with no vault -- its row in "
+                            "suite_needs.toml is stale, or this machine supplies "
+                            "the need (Blender, capstone)"))
+        elif status != PASS:
             bad.append((rel, status, note))
 
     wall = time.time() - t_all
-    save_timings({**times, **{r: v[3] for r, v in results.items()}})
+    if not bare:
+        # A bare run's times are not this machine's times for the same files -- a
+        # test that skips its vault sections finishes in a fraction of its real cost
+        # -- so they stay out of the cache the full suite schedules by.
+        save_timings({**times, **{r: v[3] for r, v in results.items()}})
     cpu = sum(v[3] for v in results.values())
     print("\n" + "=" * 72)
     scope = (f"of {len(tests)} SELECTED ({len(everything)} on disk)"
              if partial is not None else f"of {len(tests)}")
-    print(f"{tally[PASS]} green / {tally[FAIL]} red / {tally[SUSPECT]} suspect "
-          f"{scope}    {total} checks    {wall:.0f}s wall"
-          + (f" ({cpu:.0f}s serial, {jobs} jobs)" if jobs > 1 else " (serial)"))
+    clock = (f"{wall:.0f}s wall"
+             + (f" ({cpu:.0f}s serial, {jobs} jobs)" if jobs > 1 else " (serial)"))
+    if a.bare_audit:
+        print(f"{len(tests) - tally[PASS]} still need what they declare / "
+              f"{tally[PASS]} STALE {scope}    {clock}")
+    else:
+        print(f"{tally[PASS]} green / {tally[FAIL]} red / {tally[SUSPECT]} suspect "
+              f"{scope}    {total} checks    {clock}")
+    if a.bare:
+        print(f"withheld from the bare tier: {len(withheld)} file(s) -- "
+              f"{tally_needs(withheld)}")
     for rel, status, note in bad:
         print(f"  {status} {rel}  {note}")
     rc = exit_code(bad, partial)
@@ -558,8 +828,13 @@ def main():
         # `run_suite.py` is untouched; `--only` reaches here too, because it always
         # was a partial run and exiting 0 for one was the same defect from the same
         # side.
-        print(f"\nexit 3: green, but {len(everything) - len(tests)} file(s) never "
-              f"ran. `python toolkit/run_suite.py` is the suite.")
+        if a.bare_audit:
+            print(f"\nexit 3: no row is stale, and that is all this run measured -- "
+                  f"{len(everything) - len(tests)} file(s) never ran. `python "
+                  f"toolkit/run_suite.py` is the suite.")
+        else:
+            print(f"\nexit 3: green, but {len(everything) - len(tests)} file(s) never "
+                  f"ran. `python toolkit/run_suite.py` is the suite.")
     return rc
 
 

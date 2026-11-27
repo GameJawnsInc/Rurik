@@ -28,6 +28,87 @@ move back.
 
 ---
 
+### `run_suite.py --bare`, the tier a machine with no vault can run -- 2026-11-27 -- **the suite's first run off the owner's machine (a Linux container: a clone, a stock Python, nothing else) reported 133 green / 148 red of 281, and 145 of those reds were one fact. `--bare` runs the 136 files that need neither the vault nor Windows -- 7,740 checks, 50 s, exit 3 -- selected by 145 DECLARED rows in `toolkit/suite_needs.toml` that `--bare-audit` re-measures (145 withheld, 0 stale). Three reds were not that fact, and one defect was not a red at all; all four are fixed here.**
+
+- **Why a tier and not a longer skip list.** A run of 148 reds is a true count nobody
+  can act on, and the cheap repair -- forgive a red whose output mentions the vault --
+  is the bare-machine defect class (`test_bareimport.py`) forgiven wholesale. So what a
+  file cannot run without is DECLARED, one row per file with the blocker as measured,
+  and a file with no row is in the tier, where a red is a red.
+- **OBSERVED, the run this replaces** (commit `0710df3`, Python 3.13, no `RURIK_VAULT`):
+  133 / 148 / 0 of 281, 7,587 checks, 76 s. Of the 148: 145 lack the vault, Windows,
+  Blender or capstone; `test_checks.py` failed two checks; `test_precommit.py` one;
+  `test_origin.py` two.
+- **The three that were not the one fact.**
+  - `test_checks.py`'s doc-link check was **green on Windows by accident.** `TESTS.md`
+    quotes a call ending in a bracket and a parenthesised ellipsis; the scan read it as
+    a link to a path of three dots; Win32 strips trailing dots, so that "path" was the
+    repository root. Inline code spans are now dropped before the scan
+    (`link_targets`), with a control. Its other red -- every commit hash `PLAN.md` §3
+    stamps -- is a SHALLOW CLONE and is the clone's to fix (`git fetch --unshallow
+    origin main`, 16 s, 17 MB → 127 MB).
+  - `test_precommit.py`: `core.hooksPath` unset. Also the clone's, and the check doing
+    its job -- a container that commits should have the gate.
+  - `test_origin.py` was red **only because another test had just written a capture
+    into a vault that should not have existed** (next item). It is green bare.
+- **The defect that was not a red: `vaultpath`'s last resort is a Windows path.** Off
+  Windows `C:\gd\Rurik\vault` has no root, so it resolved against the cwd and the
+  first launched server made a directory of that name IN THE CHECKOUT, with a portal
+  capture and a session store in it -- untracked, not covered by `.gitignore`'s
+  `vault/`, and allowed by `resolve_out` (a path "under the vault" passes before the
+  checkout is tested). `_last_resort` now answers `vault/` beside the main working tree
+  where the constant is not absolute. Windows is unchanged: the constant is absolute
+  there and comes back untouched, which a control checks on any platform.
+- **What `--bare` does.** Selects by `suite_needs.toml`; gives EACH file its own
+  `RURIK_VAULT`, a path that does not exist, so no vault is read even where there is
+  one (bare is a property of the run, which is what lets the owner's machine run the
+  same tier); marks a red whose output quotes that path `[NAMES THE MISSING VAULT]`
+  and leaves it FAIL; exits 3 when green. One vault per file is the `test_origin.py`
+  finding turned into a rule -- shared, a file's verdict depends on what ran before it.
+  A plain run with no vault now says so up front and still runs everything.
+- **The rows: vault 121, windows 27, blender 2, capstone 1** over 145 files (six need
+  two). `windows` is the one need a bare run can supply: on Windows those files are in
+  the tier. The loader refuses an unknown need, an empty `needs` and a missing `why`;
+  `--bare` stops on a row naming a file not on disk, and `test_run_suite.py` holds that
+  on every machine so a rename reddens where it happened.
+- **`--bare-audit`** runs the withheld files the same way and reports any that pass as
+  STALE. Run for real: 145 still need what they declare, 0 stale. Sabotaged both ways
+  (a row removed: red in the tier and marked; a row added for a passing file: STALE,
+  exit 1). It refuses on a machine with a vault -- hard-coded archive paths are not
+  hidden by `RURIK_VAULT`, so a pass there proves nothing about the row.
+- **UNVERIFIED, and stated in the manifest's own header: nobody has run `--bare` on
+  Windows.** Twenty-seven rows say `windows`. Sixteen of those files die at a Win32
+  import, which on Linux shows nothing else; each `why` records what the file did
+  next with the bindings STUBBED -- an experiment on Linux, not a Windows run. Four
+  then stopped at the vault and carry `vault` too; three reach a real Win32 call and
+  whether they also need the vault is not measured. Expect the first Windows `--bare`
+  to find rows to amend.
+- **Found in passing, not fixed.**
+  - Seven files pass every check on Linux once the Win32 bindings are stubbed
+    (`test_shotlabel`, `test_agenttap`, `test_commandertrap`, `test_compositetrap`,
+    `test_gatetrace`, `test_probedoc`, `test_wirecapture`): their only need is an
+    import-time `ctypes.WinDLL`. A lazy binding would put them in the tier everywhere.
+  - Six more are withheld only for the owner's-install refusals (`test_datwrite`,
+    `test_datmove`, `test_datdelta`, `test_overlay`, `test_iconset`,
+    `test_textwrite`): each guard compares against `os.path.abspath(r"C:\gw")`, which
+    off Windows is a relative name. There are about a dozen copies of that guard.
+  - Claims the run contradicts: `test_attribspend.py` says "no vault" and dies for
+    want of the overlay's attribute cost rows; `test_marks.py` says "no Windows" and
+    two sections raise at `tcptable.py`'s `WinDLL`; `authsrv.py --party KEY
+    --list-probes` exits 1 bare on `def_1480` (`test_partyrow.py`).
+- **Tests.** `test_run_suite.py` section 8 (+22, floor 49 → 71; eight mutations of the
+  runner each redden it). `test_vaultpath.py` section 1b (+3, 27 checks, floor 23 →
+  26; crashes against the unfixed resolver). `test_checks.py` (+1, floor 20 → 21).
+  `test_abrun.py` no longer leaves the relative directory it creates off Windows (no
+  check added; it removes only a name that is not absolute). The bare tier itself:
+  **136 green / 0 red / 0 suspect of 136, 145 withheld, 7,740 checks.** The full suite
+  was NOT run -- it cannot be, here; every change outside the runner is either gated on
+  a path not being absolute or is a pure function with its Windows arm checked.
+- **Docs.** `RUNBOOK.md` §"On a machine with no vault: the bare tier"; `CLAUDE.md`'s
+  test bullet; `TESTS.md`'s three entries.
+
+---
+
 ### SKILLS-AC9's client look -- 2026-10-09 -- **CONFIRMED on our client (owner's go): with the HERO QUEUE a hero's next spell lights on its panel at the previous spell's [58]. In the window between Orison's E5 and the next spell's [60], slot 2 shows its activation animation in 23 of 23 frames on the default arm (its E4 already out), and the plain gold "ready" frame in 23 of 23 on `--no-hero-queue`. The panel draws activation from the E4, not from the [60]. Wire as shipped: 48 of 100 hero E4s at the [58] on the default arm, 0 of 98 on the flag; no `Pending skill` lines and no assert in either arm.** Record: [studies/skills/FINDINGS.md](studies/skills/FINDINGS.md) §65.9, its last paragraph.
 
 - **The rig.** `vault/sandbox/heroqueue-look.toml` (compiled by `sandbox.py`) is
