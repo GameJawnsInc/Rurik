@@ -72,6 +72,13 @@ import checks                                                # noqa: E402
 import attribspend                                           # noqa: E402
 import charstore                                             # noqa: E402
 import agents                                                # noqa: E402
+import carriedrows                                           # noqa: E402
+
+# 2026-11-27: on a machine with no vault the two attribute tables are absent and
+# attribute_state refuses, so this file died before its first check. Where the
+# world loaded NEITHER table the carried rows stand in (and the run says so);
+# where the overlay is present this call does nothing at all.
+carriedrows.supply_attribute_tables(agents.WORLD)
 
 _ALT = os.environ.get("RURIK_ATTRIBBUDGET_AUTHSRV")
 if _ALT:

@@ -30,6 +30,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import checks  # noqa: E402
 import attribspend  # noqa: E402
+import carriedrows  # noqa: E402
 import content  # noqa: E402
 # The column builder lives on the wire side; section 10 checks the shape it
 # emits against arrays retail actually sent, so it is imported rather than
@@ -54,6 +55,14 @@ DIVINE_FAVOUR = 16          # profession 3's primary, per the client's s_attrib
 
 def build_rules():
     world = content.load()
+    # 2026-11-27: the two tables live in the vault's content overlay and nowhere
+    # else, so on a machine with no vault this raised before check 1 -- under a
+    # docstring that says "no vault". Where the world loaded NEITHER table the
+    # carried rows stand in, and the run says so; section 1 then holds THOSE to
+    # the client's arithmetic (97, 51 attributes), which is a real check of the
+    # carried copy and still not a hand-typed one. Where the overlay is present
+    # this call does nothing, and section 1 reads the rows the server loads.
+    carriedrows.supply_attribute_tables(world)
     costs = {int(k): int(r["points"])
              for k, r in world.rows("attribute_cost").items()}
     attrs = {int(k): {"profession": int(r["profession"]),

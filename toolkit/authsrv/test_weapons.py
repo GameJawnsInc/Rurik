@@ -126,14 +126,11 @@ def _client_rows(build):
 # attribute's profession and primary flag -- the three columns attribute_state
 # reads, and the only reader of either table. Without them it refuses, and every
 # rank a check reads is None.
-ATTRIBUTE_COST = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 9, 9: 11, 10: 13, 11: 16, 12: 20}
-ATTRIBUTE_PROFESSION = {0: 5, 1: 5, 2: 5, 3: 5, 4: 4, 5: 4, 6: 4, 7: 4, 8: 6, 9: 6, 10: 6,
-                        11: 6, 12: 6, 13: 3, 14: 3, 15: 3, 16: 3, 17: 1, 18: 1, 19: 1,
-                        20: 1, 21: 1, 22: 2, 23: 2, 24: 2, 25: 2, 26: 11, 27: 11, 28: 11,
-                        29: 7, 30: 7, 31: 7, 32: 8, 33: 8, 34: 8, 35: 7, 36: 8, 37: 9,
-                        38: 9, 39: 9, 40: 9, 41: 10, 42: 10, 43: 10, 44: 10, 45: 11,
-                        46: 11, 47: 11, 48: 11, 49: 11, 50: 11}
-ATTRIBUTE_PRIMARY = {0, 6, 12, 16, 17, 23, 35, 36, 40, 44}
+# The rows themselves moved to carriedrows.py on 2026-11-27, unchanged, so the
+# other tests that load a character on a bare machine read the SAME copy; this
+# file's section 2b is still what holds them equal to the vault's.
+from carriedrows import (     # noqa: E402 -- read here by attribute_rows and section 2b
+    ATTRIBUTE_COST, ATTRIBUTE_PROFESSION, ATTRIBUTE_PRIMARY)
 
 
 @contextlib.contextmanager

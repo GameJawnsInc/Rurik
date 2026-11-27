@@ -179,6 +179,12 @@ def main():
     # asks. studies/pvpui/FINDINGS.md 32.5 for the field meanings.
     import authsrv
     import agents
+    import carriedrows
+    # 2026-11-27: with no vault the two attribute tables are absent and the
+    # attribute_state call below refuses, which ended this file at section 4.
+    # Where the world loaded NEITHER table the carried rows stand in (and the
+    # run says so); where the overlay is present this call does nothing.
+    carriedrows.supply_attribute_tables(agents.WORLD)
     # A bare connection state. No socket and no store: PERSIST is off by
     # default, so persisted_attribute_row returns None and the ranks fall
     # through to content. This is also the DEFAULT spawn -- EQUIP_WEAPON on --

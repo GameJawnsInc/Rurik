@@ -271,7 +271,8 @@ not Windows". So:
 python toolkit/run_suite.py --bare
 ```
 
-**136 of 281 files, 7,740 checks, under a minute**, as measured that day. It runs every
+**142 of 282 files, 8,097 checks, under a minute**, as measured that day (136 of 281
+when it landed; five files were then made to run bare). It runs every
 file that [`toolkit/suite_needs.toml`](toolkit/suite_needs.toml) does not withhold,
 and it is the whole of what a session without the vault can honestly report. Four
 things to know before relying on it:
@@ -305,7 +306,7 @@ things to know before relying on it:
 python toolkit/run_suite.py --bare-audit
 ```
 
-It runs the 145 WITHHELD files the same way and reports any that pass as `STALE`
+It runs the 140 WITHHELD files the same way and reports any that pass as `STALE`
 (exit 1). A stale row errs in the quiet direction — a smaller tier that is still
 green — so run it when you touch `suite_needs.toml` or make a test stop needing the
 vault. It refuses on a machine that has a vault, because there a pass proves nothing.

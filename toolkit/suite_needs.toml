@@ -18,7 +18,8 @@
 #
 # HOW THESE WERE MEASURED, and what that does not cover. Every row is from one run on
 # 2026-11-27: Linux, Python 3.13, no vault, each file given a RURIK_VAULT that does
-# not exist -- 136 of 281 files green, and these are the other 145. Two limits:
+# not exist -- 136 of 281 files green, and 145 rows for the rest. A row goes when its
+# file is made to run bare (five went the same day: authsrv/carriedrows.py). Two limits:
 #
 #   * A file that dies importing a Win32 API shows only that. Its `why` records what
 #     it did NEXT with the bindings stubbed out, which is an experiment on Linux and
@@ -34,14 +35,6 @@
 ["toolkit/authsrv/test_agentroster.py"]
 needs = ["vault"]
 why = "4 of floor 29 ran; 5 declared skips, the first: the corpus reads whole -- no decrypted live captures in the vault"
-
-["toolkit/authsrv/test_attribbudget.py"]
-needs = ["vault"]
-why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
-
-["toolkit/authsrv/test_attribspend.py"]
-needs = ["vault"]
-why = "dies building AttributeRules: no attribute cost rows, which only the vault's content overlay carries (attribpoints.py --emit-content). Its docstring says 'no vault'; that stopped being so"
 
 ["toolkit/authsrv/test_bufflog.py"]
 needs = ["vault"]
@@ -71,10 +64,6 @@ why = "2 of floor 4 ran; 1 declared skip: section 2 (the whole live corpus) -- n
 needs = ["vault"]
 why = "exits at vaultpath.require_dir: keys is missing (needed for: the DH parameters both ends must share)"
 
-["toolkit/authsrv/test_heroadd.py"]
-needs = ["vault"]
-why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
-
 ["toolkit/authsrv/test_heroinvorder.py"]
 needs = ["vault"]
 why = "9 of floor 27 ran; 2 declared skips, the first: 1. retail's hero container -- no live captures: vault fixture missing: vault/captures/live"
@@ -82,10 +71,6 @@ why = "9 of floor 27 ran; 2 declared skips, the first: 1. retail's hero containe
 ["toolkit/authsrv/test_herokick.py"]
 needs = ["vault"]
 why = "48 of floor 53 ran; 1 declared skip: the tape replay's capture 20260916T150306 is not in the vault"
-
-["toolkit/authsrv/test_heroskilltoggle.py"]
-needs = ["vault"]
-why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
 
 ["toolkit/authsrv/test_ingamebuild.py"]
 needs = ["vault"]
@@ -178,10 +163,6 @@ why = "6 of floor 42 ran; 1 declared skip: corpus sections -- vault unavailable:
 ["toolkit/authsrv/test_smsgsweep.py"]
 needs = ["vault"]
 why = "exits at vaultpath.require_dir: captures/live is missing (needed for: the sweep's denominator is what ArenaNet has sent)"
-
-["toolkit/authsrv/test_spawn_burst.py"]
-needs = ["vault"]
-why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
 
 ["toolkit/authsrv/test_stalepair.py"]
 needs = ["vault"]

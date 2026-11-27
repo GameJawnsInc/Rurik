@@ -28,6 +28,52 @@ move back.
 
 ---
 
+### Five tests that load a character run on a bare machine -- 2026-11-27 -- **`authsrv.attribute_state` refuses without two tables that live only in the vault's overlay, so seven files died before their first check wherever there is no vault. Five now run bare on the rows `test_weapons.py` already carried, moved to `authsrv/carriedrows.py` as ONE copy; the bare tier is 142 green / 0 red of 142 (282 on disk), 8,097 checks, 140 withheld. Test-only: no server change, no flag. NOT RUN with a vault.**
+
+**This answers the entry below**, whose "Found in passing" names `test_attribspend.py` -- "no vault" in its docstring, dead for want of the overlay's attribute cost rows.
+
+- **The defect.** `attribute_state` builds `AttributeRules` from `attribute_cost` and
+  `attribute`, and `AttributeRules` will not invent a cost curve. Both tables are bulk
+  extractions (`clientscan/attribpoints.py --emit-content`) and have only ever been in
+  `vault/content`. OBSERVED bare, 2026-11-27: `test_attribbudget`, `test_attribspend`,
+  `test_heroadd`, `test_heroskilltoggle`, `test_secondary`, `test_spawn_burst` raise
+  `ValueError` before or at their first read of a rank, and `test_ingamebuild` fails 12
+  of its checks behind the same error.
+- **The fix is the 2026-09-26 one, shared.** `test_weapons.py` carried the cost curve
+  and each attribute's profession and primary flag -- the three columns
+  `attribute_state` reads. Those rows moved, unchanged, to `authsrv/carriedrows.py`;
+  `test_weapons.py` imports them back, so its section 2b is still what holds the one
+  copy equal to the vault's on a machine that has one.
+- **It departs from that precedent in one way, on purpose.** `test_weapons.py` REPLACES
+  the tables for a section so a vault run takes the bare path; it was written with both
+  to hand. `carriedrows.supply_attribute_tables(world)` gives a world the rows ONLY
+  where it loaded NEITHER table, prints one line saying so, and otherwise does
+  nothing -- so on a machine with the overlay each of the five runs exactly as it did
+  before the call existed. That is the property a change needs when its vault run
+  cannot be tried, and this one could not. A world holding exactly one of the two is
+  left to refuse: half an overlay is not a bare machine.
+- **OBSERVED bare, each at its existing floor:** `test_attribbudget` 78,
+  `test_attribspend` 49 and its one declared skip, `test_heroadd` 86,
+  `test_heroskilltoggle` 74 and one declared skip (the RIDERS tape), `test_spawn_burst`
+  48. `test_weapons` 355 and 16 declared skips, as before the move. Their five rows
+  left `suite_needs.toml` (145 -> 140: vault 116, windows 27, blender 2, capstone 1);
+  `--bare-audit`: 140 still need what they declare, 0 stale.
+- **Two of the seven did not move, and cannot from here.** With the tables supplied
+  `test_secondary.py` goes on to fail eight checks and die on `KeyError: 'hero_bars'`
+  for want of skills rows 105 and 2, and `test_ingamebuild.py` fails five for want of
+  Heal Party's. The repository carries neither row, and a machine with no client image
+  cannot measure one. Neither file was touched; their rows stand.
+- **UNVERIFIED: the vault run of all of this.** By construction the supplier is inert
+  where the overlay is loaded, and `test_weapons.py` changed only in where three names
+  are defined. The one check that exists ONLY with a vault is `test_carriedrows.py`
+  section 1's comparison of the carried rows to the loaded tables -- the same
+  comparison `test_weapons.py` 2b makes -- and it has not been run.
+- **Tests.** `test_carriedrows.py`, new: 22 checks and one declared skip bare, floor
+  22 (23 expected with the overlay); six mutations of `carriedrows.py` each redden it.
+  No floor moved in the five. TESTS.md entry in this commit.
+
+---
+
 ### `run_suite.py --bare`, the tier a machine with no vault can run -- 2026-11-27 -- **the suite's first run off the owner's machine (a Linux container: a clone, a stock Python, nothing else) reported 133 green / 148 red of 281, and 145 of those reds were one fact. `--bare` runs the 136 files that need neither the vault nor Windows -- 7,740 checks, 50 s, exit 3 -- selected by 145 DECLARED rows in `toolkit/suite_needs.toml` that `--bare-audit` re-measures (145 withheld, 0 stale). Three reds were not that fact, and one defect was not a red at all; all four are fixed here.**
 
 - **Why a tier and not a longer skip list.** A run of 148 reds is a true count nobody
