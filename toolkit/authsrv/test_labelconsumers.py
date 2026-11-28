@@ -92,7 +92,9 @@ import vaultpath  # noqa: E402
 # the landed guard dropped, the chain requirement, the tier dropped; 5d (a skip on an overlay
 # with no HIT_GATED row) checks the loaded mark against the attack reader. 82 + 1 skip with the
 # vault's 55-row overlay, 83 with the 115-row 38974 emit (RURIK_CONTENT_EXTRA).
-LEDGER = checks.Ledger("label consumers", floor=74)
+# 82 bare since 2026-11-28: section 10's eight (the untyped label row through the real press),
+# all unconditional, so a vault run gains the same eight -- NOT RUN with a vault.
+LEDGER = checks.Ledger("label consumers", floor=82)
 check = LEDGER.ok
 
 PLAYER = authsrv.PLAYER_AGENT_ID
@@ -116,6 +118,11 @@ S_PREP, S_ENCH, S_TOUCH, S_KDCOND, S_SIGNET, S_HANDKD, S_FLAT, S_INDET, S_STANCE
 # on the hit), 1022's (an Assassin's off-hand +damage that must follow a lead) -- and 382's
 # shape as a HAND row (no tier), the identical-path control
 S_RANGER, S_WARRIOR, S_ASSASSIN, S_HAND382 = 900019, 900020, 900021, 900022
+# PLAIN DAMAGE (2026-11-28, skills 54.4): the untyped label row -- a Spell and a Signet
+# whose flat 40 is "Armor-ignoring damage", the SAME record under "Fire damage" (the
+# armour-respecting control), and an ATTACK carrying the means (why the tier keeps
+# attacks out: the server REPLACES the weapon's roll there)
+S_UNTYPED, S_UNTYPED_FIRE, S_UNTYPED_SIGNET, S_UNTYPED_ATTACK = 900023, 900024, 900025, 900026
 
 
 def _skill(target, tc=5, aoe=0.0, s=(30, 30), args=2, d=(0, 0), combo=0, combo_req=0):
@@ -151,6 +158,10 @@ SKILLS = {
     str(S_WARRIOR): dict(_skill(5, tc=14, s=(25, 25), args=6), bonus_scale0=5, bonus_scale15=20),  # 889's
     str(S_ASSASSIN): _skill(5, tc=14, s=(20, 20), combo=2, combo_req=2),            # 1022's shape
     str(S_HAND382): dict(_skill(5, tc=14, s=(0, 0), args=4), bonus_scale0=5, bonus_scale15=25),    # 382's
+    str(S_UNTYPED): _skill(5, s=(40, 40)),                                          # "takes N damage", a Spell
+    str(S_UNTYPED_FIRE): _skill(5, s=(40, 40)),                                     # the same record, fire
+    str(S_UNTYPED_SIGNET): _skill(5, tc=7, s=(40, 40)),                             # ... on a Signet
+    str(S_UNTYPED_ATTACK): _skill(5, tc=14, s=(8, 8)),                              # 399's shape
 }
 EFFECTS = {
     str(S_FIRE): {"scale_means": "Fire damage", "tier": "label", "tier_detail": ["AREA_CASTER"]},
@@ -184,6 +195,10 @@ EFFECTS = {
     str(S_ASSASSIN): {"scale_means": "+ Damage", "tier": "label",
                       "tier_detail": ["TARGET_FOE", "HIT_GATED", "CONDITIONAL_DROPPED", "CLAUSE_UNBLOCKABLE"]},
     str(S_HAND382): {"bonus_scale_means": "Bleeding"},                              # no tier: a hand row
+    str(S_UNTYPED): {"scale_means": "Armor-ignoring damage", "tier": "label", "tier_detail": ["TARGET_FOE"]},
+    str(S_UNTYPED_FIRE): {"scale_means": "Fire damage", "tier": "label", "tier_detail": ["TARGET_FOE"]},
+    str(S_UNTYPED_SIGNET): {"scale_means": "Armor-ignoring damage", "tier": "label", "tier_detail": ["TARGET_FOE"]},
+    str(S_UNTYPED_ATTACK): {"scale_means": "Armor-ignoring damage", "tier": "label", "tier_detail": ["TARGET_FOE"]},
 }
 
 
@@ -1264,6 +1279,86 @@ def main():
                   f"every loaded HIT_GATED row ({len(hg)}) is an ATTACK skill by the server's own "
                   f"reader -- the one land that gates on the strike's verdict -- and 355 is the one "
                   f"whose knock-down the server reads (behind its landed strike)", (not_attack, kd_hg))
+        # ------------------------------------------------------------------
+        print("\n10. PLAIN DAMAGE: an untyped label row through the real press (skills 54.4)")
+        # skilldesc.py --plain-damage emits a non-attack's untyped "N damage" at str1 as
+        # scale_means = "Armor-ignoring damage". No consumer was added for it: the server
+        # has read that means since 2026-09-28 (CASTAI-ZF21's hand row, then CHAN55's
+        # routing). So this section is the reader's OWN behaviour on a LABEL-tier row of
+        # that shape, which nothing drove before -- the amount is the stated one whatever
+        # the taker wears, it rides property 55, and the row is all that makes it land.
+        cscan = os.path.join(os.path.dirname(HERE), "clientscan")
+        if cscan not in sys.path:
+            sys.path.insert(0, cscan)
+        import skilldesc                                         # noqa: PLC0415
+        means = skilldesc.PLAIN_DAMAGE_MEANS
+        check(authsrv.SCALE_MEANS_DAMAGE.get(means) == "standalone"
+              and means not in authsrv.ARMOUR_RESPECTING_MEANS
+              and EFFECTS[str(S_UNTYPED)]["scale_means"] == means,
+              "the means the tier would write IS the server's key: a STANDALONE amount, outside "
+              "ARMOUR_RESPECTING_MEANS -- one string in two files, and this is what binds them",
+              (means, authsrv.SCALE_MEANS_DAMAGE.get(means)))
+
+        def cast_at(sid, armour, **flag):
+            """One press of `sid` at FOE wearing `armour`: (health lost, [(prop, value)], log)."""
+            st, (sent, send) = _world(), _sender()
+            st["agents"][FOE]["armor_rating"] = armour
+            kept = {k: getattr(authsrv, k) for k in flag}
+            for k, v in flag.items():
+                setattr(authsrv, k, v)
+            try:
+                log = _press_and_land(st, send, sid, FOE)
+            finally:
+                for k, v in kept.items():
+                    setattr(authsrv, k, v)
+            ws = [(v[0], v[3]) for op, v in sent if op == 0x00A3 and v[1] == FOE]
+            return 9000.0 - st["agents"][FOE]["health"], ws, log
+
+        W40 = authsrv._f32(-40.0 / 9000.0)
+        by_armour = {ar: (cast_at(S_UNTYPED, ar)[0], cast_at(S_UNTYPED_FIRE, ar)[0])
+                     for ar in (20.0, 60.0, 100.0)}
+        check(by_armour == {20.0: (40.0, 80.0), 60.0: (40.0, 40.0), 100.0: (40.0, 20.0)},
+              "the untyped row deals its STATED 40 on a foe at armour 20, 60 and 100, where the "
+              "same record under 'Fire damage' deals 80, 40 and 20 (40 x 2^((60 - AR) / 40)) -- "
+              "armour-ignoring is a fact about the row's means, shown against the row that is not",
+              by_armour)
+        lost, ws, log = cast_at(S_UNTYPED, 100.0)
+        check(ws == [(55, W40)] and "resolves through a LABEL-tier row (TARGET_FOE)" in log,
+              "and it goes out as ONE word on property 55 -- CHAN55's rule for armour-ignoring "
+              "damage on a non-attack, retail's channel for an untyped skill (2809) -- with the "
+              "log naming the label tier", (ws, log[-200:]))
+        _l, ws_fire, _g = cast_at(S_UNTYPED_FIRE, 60.0)
+        check(ws_fire == [(16, W40)],
+              "CONTROL: the fire twin's 40 (armour 60) is the same fraction on property 16 -- the "
+              "channel moved with the means, not with the number", ws_fire)
+        lost_sig, ws_sig, _g = cast_at(S_UNTYPED_SIGNET, 100.0)
+        check(lost_sig == 40.0 and ws_sig == [(55, W40)],
+              "a SIGNET carrying the means does the same: the rule is 'not an attack', not 'a "
+              "Spell'", (lost_sig, ws_sig))
+        lost_16, ws_16, _g = cast_at(S_UNTYPED, 100.0, ARMOUR_IGNORING_ON_55=False)
+        check(lost_16 == 40.0 and ws_16 == [(16, W40)],
+              "--no-armour-ignoring-on-55 puts the word back on 16 and leaves the amount alone "
+              "(the revert CHAN55 ships)", (lost_16, ws_16))
+        kept_row = tables["skill_effect"].pop(str(S_UNTYPED))
+        try:
+            lost_none, ws_none, _g = cast_at(S_UNTYPED, 100.0)
+        finally:
+            tables["skill_effect"][str(S_UNTYPED)] = kept_row
+        check(lost_none == 0.0 and ws_none == [],
+              "KNOWN-BAD ARM: with the row taken out the same press lands NOTHING -- every "
+              "untyped skill today, and what --no-skill-labels gives back", (lost_none, ws_none))
+        with _strike_arm():
+            st = _world()
+            sent, _log = _press_strike(st, S_UNTYPED_ATTACK, FOE)
+        lost_atk = 9000.0 - st["agents"][FOE]["health"]
+        props_atk = [v[0] for op, v in sent if op == 0x00A3 and v[1] == FOE]
+        check(lost_atk == 8.0 and props_atk in ([16], [17]) and _fails(sent, FOE) == [],
+              "WHY THE TIER LEAVES ATTACKS OUT: on an ATTACK the same means REPLACES the weapon's "
+              "number -- the swing is fixed at 7 here and the foe loses 8, not 15 -- on the "
+              "attack's own property (16, or 17 when the roll is a critical, which changes the "
+              "word and not the 8). That is Distracting Shot's observed reading "
+              "(ATTACK_FIXED_DAMAGE); an attack template printing 'N damage' in any other sense "
+              "would lose its weapon damage", (lost_atk, props_atk))
     finally:
         tables["skills"] = saved_tables["skills"]
         tables["skill_effect"] = saved_tables["skill_effect"]

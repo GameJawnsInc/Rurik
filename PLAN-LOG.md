@@ -28,6 +28,60 @@ move back.
 
 ---
 
+### SKILLS-PD -- 2026-11-28 -- **§54.4's first proposal, on the owner's go: the untyped "N damage" at `%str1%` -- 84 rows with "no consumer" -- turns out to have HAD a server reader since 2026-09-28 (`"Armor-ignoring damage"`, standalone, on property 55 for a non-attack). What was missing is in the label generator, and is added there behind `skilldesc.PLAIN_DAMAGE`, which is OFF. Nothing a server does changed; no skill works yet that did not. `RUN-PLAINDAMAGE-1` (the vault) is what turns it on.**
+
+- **What the triage had wrong, mine included.** I offered this as "a new server consumer".
+  §54.4 says the same -- `SCALE_MEANS_DAMAGE` "has the five elements and `+ Damage`, not the
+  armour-ignoring plain 'N damage'" -- and that stopped being true on 2026-09-28: CASTAI-ZF21
+  added `"Armor-ignoring damage"` as a standalone amount outside `ARMOUR_RESPECTING_MEANS`
+  for Distracting Shot's hand row, and SKILLS-CH (skills §68) routed that row shape on a
+  NON-attack to property 55, OBSERVED on retail for 2809 (an untyped template). The
+  reader was there and witnessed. `skilldesc.CONSUMERS` never learned of it, so the tier
+  kept every such row RECOGNISED.
+- **What ships.** In `skilldesc.py` only: `PLAIN_DAMAGE = False`, `plain_damage()` (a
+  block that sets it and puts it back), `plain_damage_reason`, and `--plain-damage`. On,
+  an untyped `DAMAGE` slot is SERVED at str1 on a type that opens no episode and is not
+  an attack, and ships as `scale_means = "Armor-ignoring damage"` through the gates every
+  damage label passes. `DAMAGE_LABELS`, `MEANS_OF` and `CONSUMERS` are untouched; the row
+  builder asks two functions that add the label only under the switch.
+- **Why OFF.** Built with no vault: the 84 templates could not be read, the rows the
+  switch admits could not be listed, and `test_skilldesc` section 2 pins corpus numbers
+  (the blocking census's `DAMAGE str1: no consumer` among them) that move with it and
+  that this machine cannot re-measure. Default-on would have left the suite red on the
+  one machine that runs it whole. Off, the module answers as it did; a check holds that
+  the label sets are the same OBJECTS.
+- **Why not attacks.** On an attack the server reads the means as `ATTACK_FIXED_DAMAGE`:
+  the amount REPLACES the weapon's roll. OBSERVED for one skill (399). Driven here: swing
+  fixed at 7, the foe loses 8, not 15.
+- **WIKI, re-read** (one batched request). GWW "Damage" rev. 2664682: skills stating
+  "<number> damage" "ignore the target's armor and the skill deals exactly its stated
+  amount". GWW "Armor-ignoring damage" rev. 2649139 lists "Typeless damage" as a source.
+  GWW "Damage type" rev. 2672826 says "**many** skills which inflict typeless damage" --
+  many, not all, with no exception named. That word is the second reason for OFF.
+- **OBSERVED, of our server, on synthetic rows through the real press:** a flat 40 on a
+  foe at armour 20 / 60 / 100 is 40 / 40 / 40 under the untyped means and 80 / 40 / 20
+  under "Fire damage"; one word on property 55 (fire: 16); a Signet the same; the row
+  taken out, nothing lands. RECONSTRUCTION as a claim about retail for any row the tier
+  would emit; the rows are UNREAD.
+- **The prediction, written before any vault run** (skills §70.5): the census key splits
+  into `episode type` and `attack type`; every added row carries the means, a type outside
+  {3, 4, 6, 12, 19, 14, 20} and a foe target or AREA_CASTER; no existing row changes. How
+  MANY is not predicted -- §54.4's 115 is this and the duration consumer together.
+- **Guards.** `--plain-damage --emit-labels` with no path is REFUSED before the corpus
+  opens: the default path is the overlay the server loads and the suite pins. A trial
+  overlay's header names the arm and counts its rows.
+- **Tests.** `test_skilldesc.py` +12 (bare 105 -> 117; six mutations each redden it, a
+  default of True among them). `test_labelconsumers.py` section 10, +8 (bare 74 -> 82; a
+  misspelt means and an armour-respecting means each redden it). All unconditional. **NOT
+  RUN with a vault.** Bare tier: see the commit.
+- **Not started.** §54.4's second proposal, a duration on a non-episode type (186 rows):
+  what "for N seconds" governs differs by family, and without the rows that is a guess.
+- **Left on §8.1** (DESKWORK-D4 vi): `RUN-PLAINDAMAGE-1`, skills §70.6 -- list the rows,
+  trial-emit to a directory of its own, READ each, a client look through
+  `RURIK_CONTENT_EXTRA`, then the flip and the re-pin in one commit.
+
+---
+
 ### WEAPONS-C13 -- 2026-11-28 -- **The five wiki pages WEAPONS-C11 left owed are read. Every record value a page shows agrees with the client table; three readings the server made with no witness gain a second lineage (830's Burning on every tick, 910's single strike with the condition after it, 1380's ramp); Snow Storm's "38 at rank 12" is disputed -- the skill scales on a ten-rank TITLE, not an attribute; five leads are left. Desk work: no server change, no flag, no test moved.**
 
 - **What was owed.** studies/weapons/PLAN.md §45: GWW "Breath of Fire", "Snow Storm", "Ray of

@@ -79,7 +79,7 @@ TEMPLATES_SHA256_BY_BUILD = {
     38974: "79cc05468b03e598f5f5d945ed7b635d5dda3eec30209dba51518d10919c81d1",
 }
 
-LEDGER = checks.Ledger("skill description templates", floor=105)   # 105 bare since SKILLS-LW's fix pass (2026-10-07: +3 in section 1b -- the knock-down guard's third clause on a NUMBER_UNGATED Spell and its forced checker arm, review CD-1; CLAUSE_REMOVAL's one qualifier word, review EV-4; MEASURED with RURIK_VAULT at an empty directory and at a nonexistent one, 105 + 1 skip; 194 with the vault and the 115-row emit -- +5, the two --no-hit-gated CLI checks in section 3, review CD-4); 102 bare since SKILLS-LW (2026-10-07:+11 in section 1b, the hit-gated reader and gate on invented phrases; MEASURED with RURIK_VAULT at an empty directory and at a nonexistent one, 102 + 1 skip; 189 with the vault and the 115-row emit -- +20, nine of them in section 3); 91 bare, unchanged by DESKWORK-D6 (2026-09-26: +1 vault-only in section 3 -- the three hand rows 167 192 197 leave the label set as HAND_ROW, the reading tallies move onto the lifted emit; 163 with the vault); 91 from the bare run of 2026-09-25 (SKILLS-LV: +14 in 1b; SKILLS-LU: +5; the fix pass before it: +11); 162 with the vault and the 60-row emit; 166 with the vault since the 38888 regen (2026-09-28: the on-disk check reads its exe + dat from the file's own header, +3 known-bad header arms), on the 38797 vault and on the 38888 one alike; 167 since the review (+1: a fresh emit of the OTHER build over the bulk table is the SKILLS TABLE fault, both vaults); 169 since the pair binding (+2: the pinned build's registered templates digest is its own; a MIXED exe/archive pair is the PAIR fault, both vaults)
+LEDGER = checks.Ledger("skill description templates", floor=117)   # 117 bare since 2026-11-28 (+12, the PLAIN DAMAGE block: the switch off, then on, on synthetic rows; unconditional, so a vault run gains the same 12 -- NOT RUN with a vault). 105 bare since SKILLS-LW's fix pass (2026-10-07: +3 in section 1b -- the knock-down guard's third clause on a NUMBER_UNGATED Spell and its forced checker arm, review CD-1; CLAUSE_REMOVAL's one qualifier word, review EV-4; MEASURED with RURIK_VAULT at an empty directory and at a nonexistent one, 105 + 1 skip; 194 with the vault and the 115-row emit -- +5, the two --no-hit-gated CLI checks in section 3, review CD-4); 102 bare since SKILLS-LW (2026-10-07:+11 in section 1b, the hit-gated reader and gate on invented phrases; MEASURED with RURIK_VAULT at an empty directory and at a nonexistent one, 102 + 1 skip; 189 with the vault and the 115-row emit -- +20, nine of them in section 3); 91 bare, unchanged by DESKWORK-D6 (2026-09-26: +1 vault-only in section 3 -- the three hand rows 167 192 197 leave the label set as HAND_ROW, the reading tallies move onto the lifted emit; 163 with the vault); 91 from the bare run of 2026-09-25 (SKILLS-LV: +14 in 1b; SKILLS-LU: +5; the fix pass before it: +11); 162 with the vault and the 60-row emit; 166 with the vault since the 38888 regen (2026-09-28: the on-disk check reads its exe + dat from the file's own header, +3 known-bad header arms), on the 38797 vault and on the 38888 one alike; 167 since the review (+1: a fresh emit of the OTHER build over the bulk table is the SKILLS TABLE fault, both vaults); 169 since the pair binding (+2: the pinned build's registered templates digest is its own; a MIXED exe/archive pair is the PAIR fault, both vaults)
 check = checks.adopt(LEDGER)
 
 
@@ -632,6 +632,118 @@ check("CLAUSE_UNBLOCKABLE" in rf("for 10 seconds your strikes cannot be blocked"
       "row_flags raises CLAUSE_UNBLOCKABLE on 'cannot be blocked' (1041's second sentence) -- a "
       "dropped clause, not a compound flag; the three new marks are in content's known set and the "
       "rider tokens in the overlay vocabulary")
+
+# ---- PLAIN DAMAGE (2026-11-28; skills 54.4's first proposal): the untyped "N damage" at
+# str1, behind a switch that is OFF. The server has read this row shape since 2026-09-28
+# (authsrv SCALE_MEANS_DAMAGE's "Armor-ignoring damage"; CHAN55 routes it on a non-attack);
+# what was missing is the tier's knowing a DAMAGE slot is served. OFF comes first, because
+# off is what every corpus number section 2 pins was measured under, and this section was
+# written on a machine that cannot re-measure one of them.
+untyped = srow(60, 5, [(1, Label.DAMAGE, "", AP, 10, 85)], ["TARGET_FOE"])
+try:
+    G(untyped, srec(5, s=(10, 85)), set())
+    off_raised = ""
+except ValueError as exc:
+    off_raised = str(exc)
+check(skilldesc.PLAIN_DAMAGE is False
+      and skilldesc.served_reason(Label.DAMAGE, 1, 5) == "no consumer" and not SS(Label.DAMAGE, 1, 5)
+      and LT.means_for(Label.DAMAGE, "") is None
+      and LT.damage_labels() is LT.DAMAGE_LABELS and LT.standalone_damage() is LT.STANDALONE_DAMAGE
+      and Label.DAMAGE in skilldesc.RECOGNISED and Label.DAMAGE not in skilldesc.CONSUMERS
+      and Label.DAMAGE not in LT.MEANS_OF and Label.DAMAGE not in LT.DAMAGE_LABELS,
+      "PLAIN_DAMAGE is OFF by default, and off is the module as it was: an untyped DAMAGE slot has "
+      "'no consumer' (the key section 2's blocking census pins), no means, and the two label sets "
+      "every earlier row was cut by are the SAME objects -- the tables themselves were not touched")
+check("no means" in off_raised and "DAMAGE" in off_raised,
+      "and with it off a row FORCED to SERVED with an untyped slot is refused out loud, not "
+      "emitted empty", off_raised)
+with LT.plain_damage():
+    on_reasons = {tc: skilldesc.served_reason(Label.DAMAGE, 1, tc)
+                  for tc in (5, 7, 10, 15, 3, 4, 6, 12, 19, 14, 20)}
+    on_slots = (skilldesc.served_reason(Label.DAMAGE, 2, 5), skilldesc.served_reason(Label.DAMAGE, 3, 5))
+    on_fire = (SS(Label.FIRE_DAMAGE, 1, 5), SS(Label.FIRE_DAMAGE, 1, 4), SS(Label.FIRE_DAMAGE, 1, 14))
+    on_row = G(untyped, srec(5, s=(10, 85)), set())
+    on_gates = (G(untyped, srec(0), set())[0], G(untyped, srec(4), set())[0], G(untyped, srec(5), {60})[0])
+    area_u = srow(61, 5, [(1, Label.DAMAGE, "", AP, 15, 75)], ["ALL_FOES", "AREA_ADJACENT", "TARGET_FOE"])
+    on_area = (G(area_u, srec(16), set())[1], G(area_u, srec(5), set())[1],
+               G(dict(area_u, type_code=7), srec(16, tc=7), set())[1])
+    wave = srow(63, 5, [(1, Label.DAMAGE, "", AP, 10, 70)], ["ALL_FOES", "AREA_ADJACENT"])
+    wave_rec = dict(srec(0, s=(10, 70)), aoe_range=156.0)
+    on_wave = G(wave, wave_rec, set())
+    touch = srow(62, 10, [(1, Label.DAMAGE, "", AP, 10, 85),
+                          (2, Label.CONDITION_DURATION, "Crippled", AP, 1, 8)], ["TOUCH", "TARGET_FOE"])
+    on_touch = G(touch, srec(5, args=6, s=(10, 85), b=(1, 8), tc=10), set())
+    rows_u = {60: {"fields": dict(on_row[2]), "type_code": 5, "tier": "label",
+                   "tier_detail": on_row[1], "verified": on_row[3]}}
+    rep_u = {"rows": {60: untyped}, "self_conflicts": []}
+    on_checked = LT.check_label_rows(rows_u, rep_u, set(), {60: srec(5, s=(10, 85))})
+    on_self = LT.check_label_rows(rows_u, rep_u, set(), {60: srec(0, s=(10, 85))})
+    with tempfile.TemporaryDirectory() as tmp:
+        p_u = os.path.join(tmp, "u.toml")
+        LT.emit_labels(rows_u, [], 38797, "exe", p_u, plain=[60])
+        with open(p_u, "rb") as fh:
+            table_u = tomllib.load(fh)
+        head_u = [l for l in open(p_u, encoding="utf-8").read().splitlines() if "plain damage" in l]
+check(on_reasons == {5: None, 7: None, 10: None, 15: None,
+                     3: "episode type", 4: "episode type", 6: "episode type", 12: "episode type",
+                     19: "episode type", 14: "attack type", 20: "attack type"}
+      and on_slots == ("wrong slot", "wrong slot"),
+      "ON: an untyped DAMAGE is served at str1 on a Spell, a Signet, a Skill and a Shout -- where "
+      "skill_damage reads scale_means at the cast -- and nowhere else: not on a type that opens an "
+      "episode (a Hex's damage is what the hex does LATER), not on an ATTACK or a pet attack (there "
+      "the server REPLACES the weapon's roll with the amount, one skill's observed reading), and "
+      "not at str2 or str3", (on_reasons, on_slots))
+check(on_fire == (True, False, True),
+      "CONTROL: the switch moves nothing else -- Fire damage is served on a Spell, not on a Hex, "
+      "and on an attack exactly as before", on_fire)
+check(on_row == (None, ["TARGET_FOE"], {"scale_means": LT.PLAIN_DAMAGE_MEANS},
+                 [{"slot": 1, "field": "scale", "lo": 10, "hi": 85, "verdict": AP, "label": Label.DAMAGE}])
+      and LT.PLAIN_DAMAGE_MEANS == "Armor-ignoring damage",
+      "ON: a plain untyped Spell on a foe ships as scale_means = 'Armor-ignoring damage' -- the "
+      "server's own key for a skill's armour-ignoring amount -- with the slot's agreement as numbers "
+      "and enums, no text", on_row)
+check(on_gates == (LT.EXCL_RECIPIENT_NOT_A_FOE, LT.EXCL_RECIPIENT_NOT_A_FOE, LT.EXCL_HAND_ROW),
+      "and it passes through the gates every damage label passes through: a self (0) or other-ally "
+      "(4) target byte is EXCLUDED, and a hand row keeps its id", on_gates)
+check(LT.DETAIL_AREA_BURST in on_area[0] and LT.DETAIL_AREA_ONE_TARGET in on_area[1]
+      and LT.DETAIL_AREA_ONE_TARGET in on_area[2] and LT.DETAIL_AREA_BURST not in on_area[2]
+      and on_wave[0] is None and LT.DETAIL_AREA_CASTER in on_wave[1]
+      and on_wave[2] == {"scale_means": LT.PLAIN_DAMAGE_MEANS},
+      "untyped damage is a skill's OWN amount, so the area arms read it as they read fire: a "
+      "byte-16 Spell is spell_burst's (AREA_BURST), the same words on a byte-5 Spell or a Signet "
+      "reach ONE target and say so, and a byte-0 Spell with a radius bursts from the caster "
+      "(AREA_CASTER)", (on_area, on_wave[:3]))
+check(on_touch[0] is None
+      and on_touch[2] == {"scale_means": LT.PLAIN_DAMAGE_MEANS, "bonus_scale_means": "Crippled"},
+      "a touch Skill numbering untyped damage at str1 and a Crippled at str2 ships both fields -- "
+      "the row that was RECOGNISED for its damage slot alone", on_touch[:3])
+check(on_checked == [] and len(on_self) == 1 and "byte-0 damage" in on_self[0],
+      "the row passes its own checker, and the KNOWN-BAD ARM is named: the same row over a "
+      "self-targeted record is a byte-0 damage outside the caster-centred area", (on_checked, on_self))
+check(table_u["skill_effect"]["60"]["scale_means"] == LT.PLAIN_DAMAGE_MEANS
+      and table_u["skill_effect"]["60"]["tier"] == "label" and LT.text_leak(table_u) == []
+      and len(head_u) == 1 and "ON" in head_u[0] and " 1 row(s)" in head_u[0]
+      and len(LT.PLAIN_DAMAGE_MEANS) <= skilldesc.OVERLAY_MAX_STRING,
+      "emitted with the switch on, the overlay reads back typed with no string outside the "
+      "vocabulary, and its HEADER says which arm wrote it and how many rows are the arm's", head_u)
+with tempfile.TemporaryDirectory() as tmp:
+    p_off = os.path.join(tmp, "off.toml")
+    LT.emit_labels(rows, [], 38797, "exe", p_off, plain=[1])
+    head_off = [l for l in open(p_off, encoding="utf-8").read().splitlines() if "plain damage" in l]
+import contextlib   # noqa: E402
+import io           # noqa: E402
+_err = io.StringIO()
+with contextlib.redirect_stderr(_err):
+    rc_trial = skilldesc.main(["--plain-damage", "--emit-labels"])
+check(rc_trial == 2 and "PATH of its own" in _err.getvalue() and skilldesc.PLAIN_DAMAGE is False,
+      "the command line REFUSES --plain-damage --emit-labels with no path, before it opens the "
+      "corpus: the default path is the overlay the server loads and the suite pins, and a trial "
+      "arm must not be written over it -- and main() puts the switch back on its way out",
+      (rc_trial, _err.getvalue()[:80]))
+check(skilldesc.PLAIN_DAMAGE is False and head_off == []
+      and skilldesc.served_reason(Label.DAMAGE, 1, 5) == "no consumer",
+      "and the block puts the switch back: off again afterwards, a default emit's header says "
+      "nothing of it, and the slot is 'no consumer' once more", (skilldesc.PLAIN_DAMAGE, head_off))
 
 
 def rslot(n, cond, v, lo, hi, rider, cls, governed=True):
