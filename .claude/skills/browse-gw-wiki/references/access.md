@@ -125,6 +125,25 @@ stack signature feeding into the same limiter — this was not run to ground, an
 the honest label is **UNVERIFIED**. What is *not* in doubt is the practical
 consequence below.
 
+### One batched request from a cloud container -- MEASURED 2026-11-28, n = 1
+
+| Probe | Result |
+|---|---|
+| `gwwiki.api`, ONE `action=query` request for eleven titles (`titles=A\|B\|...`, `prop=revisions`), from a Claude Code cloud container, never retried | **200** -- all eleven pages, with revision ids |
+
+Two things had to be true first, and neither is about the wiki. The container's own
+egress proxy refuses any host its environment does not list (`Tunnel connection failed:
+403 ... no rule or network setting allows this host` -- that is the PROXY, not GWW's
+edge; do not read it as the WAF), so `wiki.guildwars.com` has to be on the environment's
+allowed hosts. And there is no browser MCP in a cloud session, so the primary route
+below does not exist there.
+
+This is the burst allowance above, used once, and it changes nothing about the advice:
+**it is not a route to build on.** What it does say is how to spend the allowance when
+it is all there is -- batch every title into a single request (the API takes fifty),
+ask once, cache what came back, and do not ask again. A second or third request was
+not tried.
+
 ### What follows practically
 
 - **Do not build on scripted access.** A handful of requests may succeed, which

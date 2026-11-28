@@ -847,9 +847,11 @@ PLAN_ROWS = [("select", "character select, settled"),
 def import_wirecapture():
     """The real `wirecapture`, imported behind a stub `tcptable` if it will not load.
 
-    `wirecapture` imports `tcptable`, which binds `ctypes.wintypes` at module scope and is
+    `wirecapture` imports `tcptable`, which bound a Win32 library at module scope and was
     therefore unimportable off Windows -- the exact reason `marks.driver_marks_name()`
-    pins its own literal and prefers the real one only when it is reachable. `open_capture`
+    pins its own literal and prefers the real one only when it is reachable. (Since
+    2026-11-27 `tcptable` imports anywhere, `win32absent.py`, so the stub arm below is not
+    taken on any platform this file has been run on. It was not removed.) `open_capture`
     never touches `tcptable`; only the WinDivert sniff loop does. So the stub stands in
     for a module this section does not call, and section 6 measures the REAL producer's
     real output on every platform instead of declaring a skip.
@@ -2392,9 +2394,9 @@ def section_channel(M, tmp):
             sys.modules["wirecapture"] = real_wc
     CHECK(fell_back == M.DRIVER_MARKS_NAME,
           "CONTROL: and when wirecapture cannot answer, it falls back to the literal",
-          f"{fell_back!r} -- which is the platform case the fallback exists for: "
-          f"wirecapture imports tcptable, which binds ctypes.wintypes at module scope "
-          f"and is unimportable off Windows. Without this control the check above could "
+          f"{fell_back!r} -- which is the platform case the fallback was written for: "
+          f"wirecapture imports tcptable, which bound a Win32 library at module scope "
+          f"and was unimportable off Windows until 2026-11-27. Without this control the check above could "
           f"be satisfied by a version that resolves and then CRASHES off Windows, taking "
           f"the whole module with it")
 
@@ -2581,15 +2583,15 @@ def section_platform(M, tmp):
           "and no `wintypes` name appears anywhere in the module's CODE",
           f"asked the syntax tree, not the text -- the header discusses `wintypes` at "
           f"length and a grep would redden on that. keytap.py and tcptable.py both bind "
-          f"`ctypes.wintypes` at import and are therefore unimportable off Windows, "
-          f"which is why test_keytap.py has to skip whole. MSG is spelled in "
+          f"`ctypes.wintypes` at import and, until 2026-11-27, a Win32 library too, which "
+          f"made them unimportable off Windows. MSG is spelled in "
           f"platform-neutral ctypes types instead, and that one decision is what lets "
           f"every check in this file run anywhere")
     CHECK("wintypes" in identifiers(ast.parse(
         open(os.path.join(HERE, "tcptable.py"), encoding="utf-8").read())),
         "POSITIVE CONTROL: tcptable.py IS flagged by the same reader",
-        "the module whose module-scope `from ctypes import wintypes` is the reason "
-        "wirecapture cannot be imported off Windows. A detector that has never fired "
+        "the module with a module-scope `from ctypes import wintypes`, which is all "
+        "this reader looks for. A detector that has never fired "
         "is not a detector")
     # AND THE OTHER DIRECTION, ON SOURCE BUILT HERE. A skeptic tried to demonstrate the
     # control above by removing the import from a scratch tcptable and could not: the

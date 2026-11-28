@@ -183,7 +183,15 @@ OFF_FLAGS, OFF_DR0, OFF_DR7 = 0x30, 0x48, 0x70
 # L0|L1|L2|L3, every slot execute/1-byte (the RW and LEN nibbles stay zero).
 DR7_FOUR_EXEC = 0x55
 
-k32 = ctypes.windll.kernel32
+# Off Windows `ctypes` has no windll, and this line used to raise at IMPORT, taking
+# the pure half below with it. On Windows it is the line it always was. Elsewhere
+# k32 is a stand-in that takes declarations and refuses, by name, the moment
+# something CALLS a function (harness/win32absent.py, 2026-11-27).
+if os.name == "nt":
+    k32 = ctypes.windll.kernel32
+else:
+    from win32absent import WinDLL as _WinDLL
+    k32 = _WinDLL("kernel32")
 
 
 # --------------------------------------------------------------------------

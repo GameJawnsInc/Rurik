@@ -19,13 +19,15 @@
 # HOW THESE WERE MEASURED, and what that does not cover. Every row is from one run on
 # 2026-11-27: Linux, Python 3.13, no vault, each file given a RURIK_VAULT that does
 # not exist -- 136 of 281 files green, and 145 rows for the rest. A row goes when its
-# file is made to run bare (five went the same day: authsrv/carriedrows.py). Two limits:
+# file is made to run bare (thirteen went the same day: authsrv/carriedrows.py, then
+# harness/win32absent.py), and is re-measured when its blocker moves. Two limits:
 #
-#   * A file that dies importing a Win32 API shows only that. Its `why` records what
-#     it did NEXT with the bindings stubbed out, which is an experiment on Linux and
-#     not a Windows run; where that reached the vault the row says `vault` too, and
-#     where it reached a real Win32 call, whether the file also needs the vault is
-#     NOT measured. Nobody has yet run `--bare` on Windows. Expect it to find some.
+#   * A file that stops at a real Win32 call shows only that: whether it ALSO needs
+#     the vault is NOT measured, and its `why` says so. (Until 2026-11-27 sixteen
+#     files died earlier still, at an import-time binding; harness/win32absent.py
+#     removed that wall, eight of them then passed outright and left this file, and
+#     four turned out to need only the vault.) Nobody has yet run `--bare` on
+#     Windows. Expect it to find some.
 #   * `needs` is the least the file was seen to lack. Supplying it is necessary and
 #     may not be sufficient.
 #
@@ -45,8 +47,8 @@ needs = ["vault"]
 why = "21 of floor 31 ran; 2 declared skips, the first: ArenaNet's own burrow bytes -- no live capture 20260807T143055 on this machine"
 
 ["toolkit/authsrv/test_cmsgnames.py"]
-needs = ["vault", "windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it then ran 2 of floor 20: every vault section skips"
+needs = ["vault"]
+why = "2 of floor 20 ran; 1 declared skip: every vault section (all but section 0) -- the vault itself is missing"
 
 ["toolkit/authsrv/test_damagepass.py"]
 needs = ["vault"]
@@ -132,10 +134,6 @@ why = "exits at vaultpath.require_dir: captures is missing (needed for: 0x0040's
 needs = ["vault"]
 why = "dies with ValueError: no attribute cost rows -- rows only the vault's content overlay carries (attribpoints.py --emit-content)"
 
-["toolkit/authsrv/test_shotlabel.py"]
-needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed all 61 checks: the need is the import alone"
-
 ["toolkit/authsrv/test_shouts.py"]
 needs = ["vault"]
 why = "no checks ran; 2 declared skips: no skills row for 364 (the vault's content table is not loaded), and captures/live is missing"
@@ -177,8 +175,8 @@ needs = ["vault"]
 why = "exits at vaultpath.require_dir: captures/live is missing (needed for: the tick sweep)"
 
 ["toolkit/clientpatch/test_cage.py"]
-needs = ["vault", "windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows (after five declared skips for clients not in the vault). With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it then ran 6 of floor 10"
+needs = ["vault"]
+why = "6 of floor 10 ran; 6 declared skips, each for a client that is not in the vault: pristine, patched, DH-patched, live-capture, and the live cage state"
 
 ["toolkit/clientpatch/test_dhbuild.py"]
 needs = ["vault"]
@@ -195,10 +193,6 @@ why = "62 of floor 68 ran; 1 declared skip: the real-client half -- no client to
 ["toolkit/clientscan/movehook/test_movehook.py"]
 needs = ["vault"]
 why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
-
-["toolkit/clientscan/test_agenttap.py"]
-needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed all 24 checks: the need is the import alone"
 
 ["toolkit/clientscan/test_areatable.py"]
 needs = ["vault"]
@@ -225,16 +219,8 @@ needs = ["vault"]
 why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
 
 ["toolkit/clientscan/test_commanderpeek.py"]
-needs = ["vault", "windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it then ran 5 of floor 7: the context-global check needs a vaulted client image"
-
-["toolkit/clientscan/test_commandertrap.py"]
-needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 31 checks with 5 declared skips: the need is the import alone"
-
-["toolkit/clientscan/test_compositetrap.py"]
-needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 83 checks with 2 declared skips: the need is the import alone"
+needs = ["vault"]
+why = "5 of floor 7 ran; 1 declared skip: the context-global check needs client/2026-08-13_64fae3b1369b/Gw.exe"
 
 ["toolkit/clientscan/test_consttable.py"]
 needs = ["vault"]
@@ -243,10 +229,6 @@ why = "28 of floor 74 ran; 1 declared skip: the corpus, the cross-tool checks, t
 ["toolkit/clientscan/test_framebus.py"]
 needs = ["vault"]
 why = "exits before any check: no client to read for build 38797 -- neither a vaulted image nor a run copy"
-
-["toolkit/clientscan/test_gatetrace.py"]
-needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 35 checks with 1 declared skip: the need is the import alone"
 
 ["toolkit/clientscan/test_genericvalue.py"]
 needs = ["vault"]
@@ -266,11 +248,11 @@ why = "exits before any check: no client to read for build 38797 -- neither a va
 
 ["toolkit/clientscan/test_moralestore.py"]
 needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it declares its own skip, 'moralestore is Windows-only', and runs no checks"
+why = "no checks ran: its one declared skip is 'moralestore is Windows-only; platform is linux'"
 
 ["toolkit/clientscan/test_movesync.py"]
 needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it reaches a real CreateToolhelp32Snapshot call; whether it also needs the vault is not measured"
+why = "110 checks pass, then movetap.selftest reaches agentprobe.gw_pids -- a real process enumeration, ctypes.WinDLL inside the function. Whether it also needs the vault is not measured"
 
 ["toolkit/clientscan/test_msghandler.py"]
 needs = ["capstone"]
@@ -295,10 +277,6 @@ why = "no checks ran; 1 declared skip: corpus -- no capture corpus at vault/capt
 ["toolkit/clientscan/test_policyreplay.py"]
 needs = ["vault"]
 why = "10 of floor 14 ran; 2 declared skips, the first: 3a. the sec015 real log -- missing vault/captures/gamesrv/authsrv-20260826T113824-c1.jsonl -- the capture corpus is vault-only, so this section measures nothing on this "
-
-["toolkit/clientscan/test_probedoc.py"]
-needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 74 checks with 2 declared skips: the need is the import alone"
 
 ["toolkit/clientscan/test_routerbench.py"]
 needs = ["vault"]
@@ -350,27 +328,19 @@ why = "no checks ran: its one declared skip is 'Job Objects and taskkill are Win
 
 ["toolkit/harness/test_harness.py"]
 needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it reaches a real GetExtendedTcpTable call; whether it also needs the vault is not measured"
+why = "raises NotWindows at iphlpapi.GetExtendedTcpTable (tcptable.connections) -- a real Win32 call. Whether it also needs the vault is not measured"
 
 ["toolkit/harness/test_keytap.py"]
 needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it declares its own skip, 'keytap is Windows-only', and runs no checks"
+why = "no checks ran: its one declared skip is 'keytap is Windows-only; platform is linux'"
 
 ["toolkit/harness/test_livesession.py"]
-needs = ["vault", "windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it then ran 110 of floor 120: no vaulted loopback session, no staged client"
-
-["toolkit/harness/test_marks.py"]
-needs = ["windows"]
-why = "120 of floor 179 ran: section_bind and section_channel raise at tcptable.py's ctypes.WinDLL, and five sections skip behind them. Its docstring says 'no Windows'; off Windows that is not so"
+needs = ["vault"]
+why = "110 of floor 120 ran; 2 declared skips: no vaulted loopback session with a .raw and a key, and no loopback client staged to try against a live host"
 
 ["toolkit/harness/test_preflight_owner.py"]
 needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it reaches a real OpenProcess call; whether it also needs the vault is not measured"
-
-["toolkit/harness/test_wirecapture.py"]
-needs = ["windows"]
-why = "dies at import: ctypes has no WinDLL/windll off Windows. With the Win32 bindings stubbed (an experiment on Linux, not a Windows run) it passed 45 checks with 1 declared skip: the need is the import alone"
+why = "raises NotWindows at kernel32.OpenProcess -- a real Win32 call. Whether it also needs the vault is not measured"
 
 ["toolkit/mapdata/test_archive.py"]
 needs = ["vault"]

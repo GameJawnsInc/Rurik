@@ -196,8 +196,9 @@ an exit code.
 Windows only for the HOTKEY half, standard library only, importable anywhere. `ctypes` is
 imported at module scope (it is stdlib on every platform) but `ctypes.windll` is resolved
 lazily inside `_load_user32`, and no `wintypes` name appears anywhere -- `keytap.py` and
-`tcptable.py` both bind `wintypes` at import and are therefore unimportable off Windows,
-which is why `test_keytap.py` has to skip whole. This file's plan, writer, reader and
+`tcptable.py` both bind `wintypes` at import and, until 2026-11-27, a Win32 library too,
+which made them unimportable off Windows (they import anywhere now: `win32absent.py`;
+`test_keytap.py` still skips whole there, its checks being real reads). This file's plan, writer, reader and
 binder are pure, and its message loop takes the `user32` handle as an argument, so
 `test_marks.py` drives the whole thing off a fake on any platform.
 """
@@ -1110,10 +1111,11 @@ def last_wire_t(wire_path):
 
     A DELIBERATE DUPLICATE of `wirecapture.last_wire_t`, and the reason is the same one
     `driver_marks_name` pins its own literal for: `wirecapture` imports `tcptable`, which
-    binds `ctypes.wintypes` at module scope and is therefore unimportable off Windows,
+    bound a Win32 library at module scope and was therefore unimportable off Windows,
     while this module has to run everywhere so `test_marks.py` can measure it. Eight lines
     of file walk is a cheaper price than an import that fails on half the platforms and
-    takes the third channel down with it.
+    takes the third channel down with it. (`tcptable` imports anywhere since 2026-11-27 --
+    `win32absent.py`. This duplicate predates that and was not revisited.)
 
     Reads the file rather than sharing state with the sniffer, because the sniffer is a
     SUBPROCESS -- there is no shared state to have. Cheap at human cadence: a mark happens

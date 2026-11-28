@@ -3318,6 +3318,102 @@ had no browser). The one wiki read on disk that names one is the monster-AI page
 `vault/research/castai-2026-09-27/wiki-ai-pages.json`, which gives Savannah Heat as an area
 that scatters (MONSTERAI-S1's trigger fires on these rows' ticks with no code change).
 
+**WEAPONS-C13 -- the five pages, READ (2026-11-28): every record value a page shows agrees
+with it, three of the server's readings gain a second lineage, one figure is disputed, and
+five leads are left.** The paragraph above stands as written; this answers it. Read in ONE
+MediaWiki API request for eleven titles (these five and WEAPONS-C12's six), made once
+through the wiki skill's own client from a cloud container, revisions as returned and no
+retry. Label **WIKI** throughout, and strong here: everything below is a value a player
+reads off the skill, its progression table or the damage numbers.
+
+| page (GWW) | rev., date | against the row (client table, 38797) |
+|---|---|---|
+| "Breath of Fire" | 2683926, 2023-02-23 | id 1094, Fire Magic, 5 energy, 2 s, 10 s recharge, adjacent, 5 seconds, fire 10 -> 40 each second: AGREED. Adds `overcast = 10`. |
+| "Snow Storm" | 2733887, 2026-07-12 | id 2222, 10 energy, 1 s, 10 s recharge, adjacent, 5 seconds, cold 30 / 40 each second: AGREED on the endpoints -- **not on the axis they run along** (below). |
+| "Ray of Judgment" | 2731490, 2026-06-26 | id 830, Smiting Prayers, elite, 10 energy, 1 s, 15 s recharge, adjacent, 5 seconds, holy 10 -> 50 and Burning 1 -> 3 each second: AGREED. |
+| "Spirit Rift" | 2697473, 2024-05-31 | id 910, Channeling Magic, 10 energy, 2 s, 5 s recharge, adjacent, ONE strike "After 3 seconds", lightning 25 -> 125, Cracked Armor 1 -> 20: AGREED. |
+| "Savannah Heat" | 2640757, 2019-08-30 | id 1380, Fire Magic, elite, 5 energy, 2 s, 25 s recharge, nearby, 5 seconds, fire 5 -> 20 "for each second this spell has been in effect": AGREED. |
+
+So the five records are **CORROBORATED** on every column a page shows -- two lineages, the
+38797 client table and GWW, which share no author and no method. That is about the VALUES.
+The wire shape is still Fire Storm's reused, RECONSTRUCTION, and no page can speak to it.
+
+**Three readings the server made with no witness, and what the pages say of each.**
+- **830's Burning lands on EVERY tick.** WIKI (GWW, "Ray of Judgment" Notes, rev. 2731490):
+  "Burning is refreshed every second that Ray of Judgment is active, e.g. a stationary target
+  might burn as long as 7 seconds from a ray cast with a Smiting Prayers rank of 12 to 18."
+  That is the row's reading and rules out `test_aotrows`' known-bad arm (Burning on the
+  first tick only). It also says FIVE ticks -- 7 = 4 intervals + 3 s -- and it checks the
+  interpolator from outside: `effects.interp(1, 3, r)` is 3 on exactly r = 12..18 (computed
+  here with the server's own function). Truncation gives 15..22, a ceiling 8..15, and a
+  clamp at rank 15 gives 12 and everything above. The page's window is nearest-rounding
+  with NO clamp past 15 and none of the other three. It does not reach the unsettled
+  half-up / half-even tie: no rank in the window lands on a .5.
+- **910 is ONE strike, the condition after it.** WIKI (GWW, "Spirit Rift", description and
+  Notes, rev. 2697473): "After 3 seconds, all adjacent foes are struck", and "The Cracked
+  Armor is applied after the damage." Both as the row has them. The order is the one that
+  matters: Cracked Armor lowers armour, so the strike is not helped by its own condition.
+- **1380 ramps, tick k dealing k times the scale.** WIKI (GWW, "Savannah Heat",
+  {{Skill progression}}, rev. 2640757) lists three columns: Fire damage 5 -> 20, "+ Fire
+  damage" 5 -> 20, and "Maximum damage" 75 -> 300. 75 = 5 x (1+2+3+4+5) and 300 = 20 x 15;
+  the server's five ticks sum to 75 / 255 / 300 at ranks 0 / 12 / 15. The middle column is
+  the per-second increment, which is the page's name for the record's ENABLED and unread
+  bonus slot (5 -> 20) -- so "scale + (k - 1) x bonus" is the reading the page spells out,
+  and it is the same numbers as "k x scale" on this record, as the row already says. The
+  pairing of that column with that slot is this lane's inference from equal endpoints.
+
+**The disputed figure: Snow Storm's "38 at rank 12".** WIKI (GWW, "Snow Storm", {{Skill
+infobox}} and {{Skill progression max10}}, rev. 2733887): PvE-only, `attribute = Deldrimor
+rank`, cold damage 30 at rank 0 and 40 at rank **10**. The record's attribute 51 ("none") is
+the same fact from the other side -- the skill has no attribute -- but the row, the table
+above and the PLAN-LOG entry all put it through the attribute interpolator at
+ENEMY_SKILL_RANK and print 38. Two things follow. A player never holds rank 12 in a
+ten-rank title; and a player AT rank 10 is shown 40, where rank / 15 gives 37
+(`effects.interp(30, 40, 10)`). So the client does not feed a title rank to the scaler as
+though it were an attribute rank: the upper endpoint is reached at the track's top. How --
+a different divisor, a rescaled rank, another path -- is UNVERIFIED and is a client read.
+What a HOSTILE's Snow Storm deals is NOT FOUND on the page, so 38 is neither confirmed nor
+refuted for the one caster this server gives it to; it is simply not a number the page
+knows. Nothing changes here: no player or hero of ours can bring 2222, and a title-linked
+skill a player CAN bring would meet the same question.
+
+**Five leads, none acted on.**
+1. **830 and the scatter.** WIKI (GWW, "Ray of Judgment" Anomaly, rev. 2731490): "Unlike
+   other recurring ground AOE skills, AI units often will not try to leave until the effect
+   is nearly expired." A group of ours decides after `SCATTER_AFTER` = 2 damaging ticks of
+   one area, 830's like any other, so it leaves a five-tick ray after the second. The one
+   exception the server has is all-or-nothing -- a row's `scatters = false`, WIKI's three
+   areas that never scatter -- and "late" is not "never", so that field is the wrong tool.
+   MONSTERAI-S1 is itself RECONSTRUCTION FROM WIKI (GWW "Scatter", "Area damage over
+   time"); this is the same wiki's exception to its own rule, and it carries no number
+   ("often", "nearly expired").
+2. **910 is DRAWN for its three seconds.** WIKI (GWW, "Spirit Rift" Notes): "a distinguishable
+   animation during the 3 seconds before it takes effect, which makes it easy for players
+   to avoid the damage." Ours opens with no ground effect. PLAN.md 8.1 already carries "no
+   ground-visual id for the new five"; this says a player can see the difference.
+3. **1380's ground effect is two known ones.** WIKI (GWW, "Savannah Heat" Trivia): "This
+   skill's animation combines those of Fire Storm and Searing Heat." It meets the `+0x7c`
+   lead above from the other side: 196 and 1380 are the two records that share 346 there,
+   and Fire Storm draws 350 on the wire. Which ids retail sends for 1380 is unwitnessed.
+4. **910 and a target that dies mid-cast.** WIKI (GWW, "Spirit Rift" Notes): "This spell
+   will not fail if your target dies mid-cast." Not checked against the server.
+5. **1094's overcast.** The infobox carries `overcast = 10`. The server models no Overcast
+   (rows 170 and 192 say so of themselves); 1094's row now says it too.
+Also seen, not read: the "Savannah Heat" infobox has `has-pvp = y`, so a PvP twin exists
+under its own id and its own numbers -- a different row, and the one a PvP tape would carry.
+
+**The six of WEAPONS-C12, from the same request** -- for whoever takes them; nothing ships.
+Each agrees with C12's labels and endpoints, and each supplies the clause C12 could not number.
+
+| page (GWW), rev. | what the clause is |
+|---|---|
+| "Chaos Storm" 77, 2695839 | 10 seconds, adjacent; each second 5 -> 25 damage and 0 -> 2 Energy lost. Notes: the AI casts it only on foes wielding caster weapons in normal mode, on any foe in hard mode. |
+| "Searing Heat" 196, 2695776 | 5 seconds (the duration C12 found unnumbered), nearby, 10 -> 40 each second; the end rider is Burning for a flat 3 seconds on the foes in the area when it ends. |
+| "Maelstrom" 215, 2738746 | 10 seconds, adjacent, 10 -> 25 each second, overcast 10; it interrupts SPELLS, and per pulse -- Notes: short skills can be cast between pulses. |
+| "Churning Earth" 844, 2724541 | 5 seconds, nearby, 10 -> 40 each second; the knock-down is for a foe "moving faster than normal" when struck. |
+| "Unsteady Ground" 1083, 2667441 | 5 seconds, nearby, 10 -> 40 each second; the knock-down is for a foe that is ATTACKING when struck. |
+| "Sandstorm" 1372, 2731207 | 10 seconds, nearby, 20 -> 40 each second, and 10 -> 30 more on attacking foes; its Anomaly note says the additional damage is "not dealt in a separate packet" -- one word a tick, not two. |
+
 **The lock.** `toolkit/authsrv/test_aotrows.py` (26 checks bare, 30 with the vault: section
 1b the carried rows against the vault's, section 6 the corpus). Through the real press and
 E5 over three hostiles inside and one outside: each area opens at the target's position
@@ -3344,7 +3440,7 @@ with its caster.
 KILLED IN PLAY with its area live and struck after (WEAPONS-C11: no witness; :58544's
 and §41's two are inconclusive); bodies'
 adjacent damage and Cyclone Axe (no witness anywhere in the corpus); the `+0x80` and
-visual-column leads (UNVERIFIED); the wiki reads; and a client run of the new rows (the
+visual-column leads (UNVERIFIED); the wiki reads (DONE 2026-11-28, WEAPONS-C13 above); and a client run of the new rows (the
 owner's, after landing -- the runsheet is this section's last block, RUN-AOTROWS-1 / 2).
 
 **The runsheet (RUN-AOTROWS-1 / 2, owner-driven, after landing).** The lane's final text, pasted
