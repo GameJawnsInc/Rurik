@@ -85,6 +85,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import contextlib
 import json
 import re
 import sys
@@ -322,6 +323,68 @@ RECOGNISED = frozenset(v for k, v in vars(Label).items()
 GLYPH_TYPE = 12          # effects.EFFECT_TYPES[12] == "glyph"
 PREPARATION_TYPE = 19    # effects.EFFECT_TYPES[19] == "preparation"
 
+# PLAIN DAMAGE (2026-11-28; studies/skills 54.4's first proposal, the owner's go).
+# The largest label with NO consumer is the untyped "N damage" at %str1% -- 84 rows
+# on 38797 -- and when 54.4 was written the server had no reader for it. It has had
+# one since 2026-09-28: authsrv.SCALE_MEANS_DAMAGE carries "Armor-ignoring damage"
+# as a STANDALONE amount outside ARMOUR_RESPECTING_MEANS (CASTAI-ZF21, for the hand
+# row of Distracting Shot 399), and CHAN55 routes exactly that row shape on a
+# NON-attack to property 55 -- OBSERVED on retail for 2809, whose template types
+# its number untyped (authsrv's CHAN55 banner). WIKI (GWW "Damage" sec. Properties,
+# the rev. authsrv's ARMOUR_RESPECTING_MEANS banner quotes): untyped skill damage
+# ignores armour and "the skill deals exactly its stated amount". So the reader was
+# already there and already witnessed; what was missing is HERE -- this table never
+# told the tier that a DAMAGE slot is served.
+#
+# OFF BY DEFAULT, and that is not caution for its own sake. This was written on a
+# machine with no vault: the 84 templates could not be read, the rows the switch
+# admits could not be listed, and every corpus number test_skilldesc pins (the
+# blocking census's "DAMAGE str1: no consumer" among them) moves the moment it is
+# on. Turning it on is the step that needs the corpus -- `--plain-damage` to see
+# the rows, a person to read them the way step 4 read the first 131, then this
+# line flipped and the pins re-measured in the same commit. With it off, nothing in
+# this module answers differently than it did before the switch existed, and
+# test_skilldesc holds that.
+#
+# NOT attacks, on purpose. On an ATTACK the server reads the same means as
+# ATTACK_FIXED_DAMAGE -- the amount REPLACES the weapon's roll ("deals only N
+# damage") -- which is one skill's OBSERVED reading (399, 4 of 4), not a family's:
+# an attack template that prints "N damage" in any other sense would have its
+# weapon damage thrown away. Attacks stay unserved here until someone reads them.
+PLAIN_DAMAGE = False
+PLAIN_DAMAGE_MEANS = "Armor-ignoring damage"     # authsrv.SCALE_MEANS_DAMAGE's own key
+ATTACK_TYPES_UNREAD = frozenset({14, 20})        # ATTACK_TYPE, PET_ATTACK_TYPE (below)
+
+
+@contextlib.contextmanager
+def plain_damage(on=True):
+    """PLAIN_DAMAGE set for a block and put back -- main() and the tests' one door."""
+    global PLAIN_DAMAGE
+    was = PLAIN_DAMAGE
+    PLAIN_DAMAGE = bool(on)
+    try:
+        yield
+    finally:
+        PLAIN_DAMAGE = was
+
+
+def plain_damage_reason(index, type_code):
+    """`served_reason` for an untyped DAMAGE slot while PLAIN_DAMAGE is on.
+
+    skill_damage reads `scale_means` at the cast: str1, on a type that opens no
+    episode (a Hex's "takes N damage" is what the hex does LATER -- A LABEL DOES
+    NOT SAY WHEN) and is not an attack (the banner above).
+    """
+    if index != 1:
+        return "wrong slot"
+    import effects
+    tc = int(type_code)
+    if tc in effects.EFFECT_TYPES:
+        return "episode type"
+    if tc in ATTACK_TYPES_UNREAD:
+        return "attack type"
+    return None
+
 
 def served_reason(label, index, type_code):
     """None when the server consumes a slot carrying `label` at `%str<index>%`
@@ -332,6 +395,8 @@ def served_reason(label, index, type_code):
     """
     rule = CONSUMERS.get(label)
     if rule is None:
+        if PLAIN_DAMAGE and label == Label.DAMAGE:
+            return plain_damage_reason(index, type_code)
         return "no consumer"
     indices, when = rule
     if index not in indices:
@@ -1470,6 +1535,25 @@ DAMAGE_LABELS = frozenset({Label.FIRE_DAMAGE, Label.COLD_DAMAGE, Label.LIGHTNING
                            Label.EARTH_DAMAGE, Label.HOLY_DAMAGE, Label.PLUS_DAMAGE})
 STANDALONE_DAMAGE = DAMAGE_LABELS - {Label.PLUS_DAMAGE}
 
+
+def damage_labels():
+    """DAMAGE_LABELS, with the untyped DAMAGE while PLAIN_DAMAGE is on. The two
+    constants above are what every row emitted before 2026-11-28 was cut by and
+    are left exactly as they were; build_label_row asks these two functions."""
+    return DAMAGE_LABELS | {Label.DAMAGE} if PLAIN_DAMAGE else DAMAGE_LABELS
+
+
+def standalone_damage():
+    """STANDALONE_DAMAGE likewise: untyped damage is a skill's OWN amount, the
+    kind spell_burst covers a radius with."""
+    return STANDALONE_DAMAGE | {Label.DAMAGE} if PLAIN_DAMAGE else STANDALONE_DAMAGE
+
+
+def damage_means():
+    """Every means string that is damage on a FOE -- for the checker, which must
+    know a forced row's means for what it is whether or not the switch is on."""
+    return {MEANS_OF[l] for l in DAMAGE_LABELS} | {PLAIN_DAMAGE_MEANS}
+
 # The record's target byte, as the server resolves it (effects.TARGET_KINDS;
 # authsrv.AREA_TARGET_BYTE): a consumer that ACTS ON THE CAST'S TARGET at the
 # cast -- skill_damage, skill_condition -- is right only when that target is
@@ -1675,7 +1759,7 @@ def party_heal_record(sid, row, rec, tc, target, flags):
 OVERLAY_VOCABULARY = frozenset(
     {LABEL_TIER, SOURCE, EXTRACTOR, DETAIL_PLUS, RIDER_ON_HIT}
     | RIDER_WEAPON_READERS
-    | set(MEANS_OF.values()) | set(CONDITION_NAMES)
+    | set(MEANS_OF.values()) | {PLAIN_DAMAGE_MEANS} | set(CONDITION_NAMES)
     | {v for k, v in vars(Label).items() if k.isupper()}
     | set(VERDICTS) | set(SLOT_FIELD.values()) | set(FLAGS) | set(DETAILS))
 OVERLAY_MAX_STRING = max(len(s) for s in OVERLAY_VOCABULARY)
@@ -1687,6 +1771,8 @@ def means_for(label, detail):
         return detail if detail in CONDITION_NAMES else None
     if detail == DETAIL_PLUS and label in STANDALONE_DAMAGE:
         return MEANS_OF[Label.PLUS_DAMAGE]
+    if PLAIN_DAMAGE and label == Label.DAMAGE:
+        return PLAIN_DAMAGE_MEANS
     return MEANS_OF.get(label)
 
 
@@ -1812,7 +1898,7 @@ def build_label_row(row, rec, hand_ids, self_conflict_ids=frozenset()):
     # ships marked CHAIN_GATED; the constant stays for the checker's arm.
     chain_gated = bool(int(rec.get("combo_req", 0) or 0)) and tc != ATTACK_TYPE
     at_cast_on_foe = (bool(conditions) and not rider_fields) or any(
-        l[0] in DAMAGE_LABELS and not episode for l in labels)
+        l[0] in damage_labels() and not episode for l in labels)
     # SKILLS-LU: a byte-0 Spell with a radius and foe-area words rides the
     # CASTER-centred arm (authsrv.caster_area) instead of the one-target path
     # -- 183 188 840 1113 2212; a byte-0 row with no area words or no radius
@@ -1859,7 +1945,7 @@ def build_label_row(row, rec, hand_ids, self_conflict_ids=frozenset()):
     detail = sorted(f for f in flags if f in AREA_WORDING or f in (FLAG_TARGET_FOE, FLAG_TARGET_ALLY))
     timed = bool(int(rec.get("duration0", 0) or 0) or int(rec.get("duration15", 0) or 0))
     if flags & AREA_WORDING:
-        standalone = any(l[0] in STANDALONE_DAMAGE for l in labels)
+        standalone = any(l[0] in standalone_damage() for l in labels)
         # authsrv.spell_burst's WHOLE predicate (mirrored -- the tool cannot
         # import the server): byte 16, a Spell, no projectile of its own, no
         # duration. An area over time (192, 197) is one target here, once.
@@ -2018,7 +2104,7 @@ def check_label_rows(rows, report, hand_ids, records=None):
             tgt = int(rec.get("target", -1))
             import effects
             episode = int(rep["type_code"]) in effects.EFFECT_TYPES   # 434's +damage rides its arrows
-            foe_means = (means & {MEANS_OF[l] for l in DAMAGE_LABELS}) or (means & set(CONDITION_NAMES))
+            foe_means = (means & damage_means()) or (means & set(CONDITION_NAMES))
             if tgt == SELF_TARGET_BYTE and foe_means and not episode and (
                     DETAIL_AREA_CASTER not in det or _radius(rec) <= 0
                     or int(rep["type_code"]) != SPELL_TYPE or _own_projectile(rec)):
@@ -2198,6 +2284,12 @@ def emit_labels(rows, excluded, build, exe, out_path, plain=(), dat=None, digest
         "# makes the server ignore this file. studies/skills/FINDINGS.md 55 (SKILLS-LT),",
         "# 67 (SKILLS-LW: the hit-gated rows, marked HIT_GATED / CONDITIONAL_DROPPED).",
     ]
+    if PLAIN_DAMAGE:
+        n_plain_damage = sum(1 for r in rows.values()
+                             if PLAIN_DAMAGE_MEANS in (r.get("fields") or {}).values())
+        lines.append(
+            f"# plain damage: ON (--plain-damage) -- {n_plain_damage} row(s) carry the untyped "
+            f"DAMAGE at str1 as scale_means = {PLAIN_DAMAGE_MEANS!r}; the default emit has none")
     for why in EXCLUSIONS:
         ids = sorted(sid for sid, w in excluded if w == why)
         if ids:
@@ -2297,8 +2389,35 @@ def main(argv=None):
                          "the full set (test_skilldesc 3's on-disk check, test_skilldamage 14's "
                          "count), so an overlay written this way reddens both. The revert is the "
                          "server's --no-skill-labels (the whole tier)")
+    ap.add_argument("--plain-damage", action="store_true",
+                    help="read the untyped 'N damage' at str1 as SERVED on a non-attack, "
+                         "non-episode type (skill_damage's \"Armor-ignoring damage\", the row "
+                         "shape CHAN55 routes to property 55). OFF by default: every corpus "
+                         "number the suite pins moves with it, so the default flips on a machine "
+                         "that can re-measure them. With --emit-labels PATH it writes a TRIAL "
+                         "overlay -- give it a path of its own")
     a = ap.parse_args(argv)
+    # A module switch every function below reads, put back on the way out: the
+    # tests call main() in-process, and a trial emit must not leave it on.
+    with plain_damage(PLAIN_DAMAGE or a.plain_damage):
+        return _run(a)
 
+
+def _run(a):
+    if PLAIN_DAMAGE:
+        if a.emit_labels == "":
+            # Before the corpus is even opened. The default path is the overlay the
+            # server loads and the suite pins row for row; a trial arm written over it
+            # would redden test_skilldesc's on-disk check and put unread rows in play.
+            print("REFUSED: --plain-damage with --emit-labels needs a PATH of its own. The "
+                  "default is vault/content/skill_labels.toml, the overlay the server loads "
+                  "and the suite pins; this arm is a trial until PLAIN_DAMAGE is the default. "
+                  "Write it into a directory of its own outside vault/content/ and name that "
+                  "directory in RURIK_CONTENT_EXTRA.",
+                  file=sys.stderr)
+            return 2
+        print("PLAIN DAMAGE ON: an untyped DAMAGE at str1 is SERVED on a non-attack, non-episode "
+              "type. Every count below is this arm's, not the pinned one.\n")
     records, texts, ix, exe, why = load_corpus(a.exe, a.dat)
     print(f"client: {exe}\n        ({why})\n")
     mapping = shifted(by=a.shift) if a.shift else SLOT_FIELD

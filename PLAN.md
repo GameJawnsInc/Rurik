@@ -2028,7 +2028,10 @@ study doc as UNVERIFIED, which is the honest label for "no closure found".
   — per skill: 40 of 68 no-slot rows carry no number, 13 are client-readable (§67.7); the
   dataset still owes the owner's go-ahead and a §6.1 row (licence recorded 2026-09-22); (iv)
   step 6, the timed effect types 16 / 24–28; (v) the 141 INDETERMINATE slots — a client
-  tooltip run or a static read of the formatter (§54.3, §67.7).
+  tooltip run or a static read of the formatter (§54.3, §67.7); (vi) **SKILLS-PD** (skills
+  §70): §54.4's untyped-damage route is BUILT and OFF (`skilldesc.PLAIN_DAMAGE`) — the server
+  has read the row shape since 2026-09-28; `RUN-PLAINDAMAGE-1` owed on the vault (the rows
+  read, a client look, the flip, the pins). §54.4's duration consumer is not started.
 
 **Skills and the slice** — [studies/skills/FINDINGS.md](studies/skills/FINDINGS.md),
 [studies/slice/FINDINGS.md](studies/slice/FINDINGS.md)

@@ -12028,3 +12028,137 @@ each was real. What it moved, labelled:
   The three dead-target witnesses are RA characters, one a foe of the observer.
 * **VF-3** — the dead-target exit's comment said the [58] is "the one message sent" and
   retail NOT OBSERVED; it now names the payoff ahead of it and the 3-of-3 RA witness.
+
+## 70. SKILLS-PD — plain damage: the untyped "N damage" at `%str1%` has had a server reader since 2026-09-28; the label tier now knows it, behind `PLAIN_DAMAGE`, which is OFF until the corpus is read
+
+**2026-11-28. §54.4's first proposal, on the owner's go. Built on a machine with no
+vault: nothing here was run against a template, a skills table, a tape or a client, and
+the switch is OFF for exactly that reason. What landed is the route; what makes a skill
+work is `RUN-PLAINDAMAGE-1` at the end of this section, which needs the vault.**
+
+### 70.1 SKILLS-PD1 — the reader was already there
+
+§54.4 (2026-09-22) names the largest blocker with no consumer: "untyped `DAMAGE` at str1
+84 (`SCALE_MEANS_DAMAGE` has the five elements and `+ Damage`, not the armour-ignoring
+plain 'N damage' GWW's 'Damage' article describes)". That sentence stopped being true six
+days later and nothing went back to say so:
+
+- **2026-09-28, CASTAI-ZF21:** `authsrv.SCALE_MEANS_DAMAGE` gained `"Armor-ignoring
+  damage": "standalone"`, outside `ARMOUR_RESPECTING_MEANS`, for the hand row of
+  Distracting Shot 399.
+- **§68, SKILLS-CH:** that row shape on a NON-attack rides property 55. OBSERVED on retail
+  for 2809, whose client template types its number untyped (§68; `authsrv`'s CHAN55
+  banner). `test_chan55` 1c drives a synthetic row of the shape.
+
+So a skill's own untyped amount, dealt exactly and worded on 55, is a path the server has
+had and retail has witnessed. **No consumer was added by this section.** What was missing
+is in `skilldesc.py`: `CONSUMERS` has no entry for `Label.DAMAGE`, so every such row tiers
+RECOGNISED and the emitter never writes it.
+
+### 70.2 SKILLS-PD2 — the rule, and what the wiki says of it
+
+**WIKI, re-read for this section** (one batched request, 2026-11-28):
+
+> WIKI (GWW, "Damage", rev. 2664682, 2020-08-11): "Skills dealing shadow damage, holy
+> damage and damage without a specified type (skills with descriptions that state
+> '<number> damage' or '+<number> damage'), ignore the target's armor and the skill deals
+> exactly its stated amount of damage."
+
+> WIKI (GWW, "Armor-ignoring damage" Sources, rev. 2649139, 2020-04-09): "Typeless damage".
+
+> WIKI (GWW, "Damage type" Armor-ignoring damage, rev. 2672826, 2021-05-09): armour is
+> ignored by "all skills which inflict shadow damage, most skills which inflict holy
+> damage and **many** skills which inflict typeless damage."
+
+Two pages say typeless skill damage ignores armour; the third says MANY, not all, and
+names no exception. Player-visible, so WIKI is strong on the rule and silent on its
+edges. That "many" is the second reason the switch is off: the rows have to be read.
+
+**The rule the tier applies** (`skilldesc.plain_damage_reason`, only while the switch is
+on): an untyped `DAMAGE` slot is SERVED at `%str1%` on a type that opens no episode and
+is not an attack, and ships as `scale_means = "Armor-ignoring damage"`.
+
+- **Not an episode type** (stance, hex, enchantment, glyph, preparation) — the rule every
+  damage label already has: a Hex's "takes N damage" is what the hex does later.
+- **Not an attack, not a pet attack.** On an attack the server reads the same means as
+  `ATTACK_FIXED_DAMAGE`: the amount REPLACES the weapon's roll. That is OBSERVED for one
+  skill (399, "deals only N damage", 4 of 4). An attack template printing "N damage" in
+  any other sense would have its weapon damage thrown away, so attacks stay unserved
+  until someone reads them.
+- **Through every gate a damage label already passes**: the target byte must be a foe or
+  the burst's aim, a hand row keeps its id, a byte-16 Spell is `spell_burst`'s
+  (AREA_BURST), a byte-0 Spell with a radius bursts from the caster (AREA_CASTER), and
+  the checker names a byte-0 row with no area arm. `DAMAGE_LABELS` and `MEANS_OF` are
+  untouched; the row builder asks two functions that add the label only under the switch.
+
+### 70.3 SKILLS-PD3 — why it is OFF, and what OFF guarantees
+
+`PLAIN_DAMAGE = False`. With it off, `served_reason(DAMAGE, 1, …)` is `"no consumer"` as
+before, `means_for` gives no means, and the two label sets are the same objects —
+`test_skilldesc` holds each. That matters because §2 of that file pins corpus numbers
+this machine cannot re-measure, the blocking census's `DAMAGE str1: no consumer` among
+them, and every one moves when the switch does. A default-on landing would have left the
+suite red on the only machine that runs it whole.
+
+`--plain-damage` turns it on for one command. With `--emit-labels` it REFUSES the default
+path (the overlay the server loads and the suite pins) and wants a path of its own; the
+file's header then says which arm wrote it and how many rows are the arm's.
+
+### 70.4 SKILLS-PD4 — what was measured here, and of what
+
+OBSERVED, of OUR SERVER, on synthetic rows through the real press (`test_labelconsumers`
+section 10; a flat 40 on a foe of 9,000 health):
+
+| the row | armour 20 | armour 60 | armour 100 | property |
+|---|---|---|---|---|
+| a Spell, `"Armor-ignoring damage"`, label tier | 40 | 40 | 40 | 55 |
+| the same record, `"Fire damage"` | 80 | 40 | 20 | 16 |
+| a Signet, `"Armor-ignoring damage"` | — | — | 40 | 55 |
+
+`--no-armour-ignoring-on-55` puts the word on 16 and leaves the amount; with the row
+taken out the press lands nothing; and an ATTACK carrying the means, its swing fixed at
+7, takes 8 off the foe and not 15 — the replacement that keeps attacks out of the tier.
+
+None of that is a statement about retail. For the rows the tier would emit, the amount
+and the channel are RECONSTRUCTION from WIKI's rule and one retail witness of the channel
+(2809); the rows themselves are UNREAD.
+
+### 70.5 SKILLS-PD5 — the prediction, stated before the corpus is opened
+
+With `--plain-damage`, on any build:
+
+1. The blocking census loses `DAMAGE str1: no consumer` and gains `DAMAGE str1: episode
+   type` and `DAMAGE str1: attack type`; those two counts sum to less than the old one,
+   and SERVED rises by exactly the rows whose ONLY blocker was that slot.
+2. Every row a trial emit adds carries `scale_means = "Armor-ignoring damage"`, a
+   `type_code` outside {3, 4, 6, 12, 19, 14, 20}, and either a target byte of 5 or 16 or
+   the AREA_CASTER mark.
+3. No existing row changes: the trial overlay with the new rows taken out equals the
+   overlay on disk, row for row.
+
+How MANY rows is not predicted. It cannot be from here, and §54.4's 115 is for this
+consumer and the duration one together.
+
+### 70.6 What stays open, and the runsheet
+
+Open: the switch itself (`RUN-PLAINDAMAGE-1`); untyped damage on ATTACKS; and §54.4's
+second proposal, a duration on a non-episode type (186 rows), which was not started — what
+"for N seconds" governs differs by family, and designing it without the rows is a guess.
+
+**`RUN-PLAINDAMAGE-1` (the owner's machine; nothing below was run).**
+
+1. `python toolkit/clientscan/skilldesc.py --plain-damage --label DAMAGE --index 1` —
+   the untyped rows and how each tiers under the switch. Check prediction 1.
+2. `python toolkit/clientscan/skilldesc.py --plain-damage --emit-labels <DIR>/skill_labels.toml`,
+   `<DIR>` a directory of its own outside `vault/content/` — the header counts the arm's
+   rows. Check predictions 2 and 3.
+3. READ the new rows, the way step 4 read the first 131: `--row <id>` on each. The
+   question for each is whether "N damage" is the skill's own hit on its target at the
+   cast. A sentence that puts it on the caster, behind a condition the flags missed, or
+   on a timer is an exclusion to add, not a row to ship.
+4. A client look: `<DIR>` added to `RURIK_CONTENT_EXTRA` (directories, `os.pathsep`
+   between them; a sandbox run already names its own overlay's there) with two or three
+   of the new skills on the bar, against a hostile with armour. The number drawn should
+   be the tooltip's at the rank, whatever the hostile wears.
+5. Then, in one commit: `PLAIN_DAMAGE = True`, `--emit-labels` to the default path, and
+   the pins `test_skilldesc` and `test_skilldamage` name re-measured.
