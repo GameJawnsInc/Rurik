@@ -160,7 +160,13 @@ def main():
     print("\n2. the 66 of 66, against ArenaNet's own words")
     try:
         slots = corpus_slots()
-    except Exception as exc:                                    # noqa: BLE001
+    # SystemExit too, since 2026-11-27: with no vault `cmsgstream.timed` ends in
+    # vaultpath.require_dir, which raises SystemExit -- and that is not an
+    # Exception, so it went straight past this handler and ended the file. It
+    # had only ever skipped off Windows, and by accident: importing cmsgstream
+    # died there on a Win32 binding first, which this DID catch. When that
+    # import was repaired the real path was reached and the file went red.
+    except (Exception, SystemExit) as exc:                      # noqa: BLE001
         slots = None
         LEDGER.skip("the corpus re-encode", f"{type(exc).__name__}: {exc}")
     if slots is not None:

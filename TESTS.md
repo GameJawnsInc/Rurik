@@ -16258,4 +16258,42 @@ is there, else a named skip). 176 checks bare, floor 176; 178 with the run direc
   Party's for the second) and a machine with no client image cannot measure. Six
   mutations of
   `carriedrows.py` each redden it. NOT RUN with a vault: 22 checks and one declared
-  skip bare, floor 22; 23 expected with the overlay. ~1 s)
+  skip bare, floor 22; 23 expected with the overlay. ~1 s),
+  `toolkit/harness/test_win32absent.py` (**2026-11-27, the Win32 stand-in and the six
+  modules that import everywhere because of it.** `keytap.py`, `tcptable.py`,
+  `drive_client.py`, `portclaim.py`, `clientscan/hwtrap.py` and
+  `clientscan/gatetrace.py` each bind a system DLL at IMPORT, and off Windows `ctypes`
+  has no `WinDLL`, so the import raised and took the module's pure half with it: on
+  the suite's first run off Windows seven test files died there that pass every check
+  once that one line is out of the way. Each module now takes `ctypes.WinDLL` itself
+  under `if os.name == "nt":` -- the same object, with `win32absent` never imported on
+  Windows, so there is no wrapper in the call path and no new import to fail -- and a
+  stand-in elsewhere. Three ways that could be a mistake, a section each. §1 THE
+  STAND-IN ANSWERS: it gives the same function object for the same name and keeps
+  `argtypes` / `restype` as ctypes does, and when CALLED it raises `NotWindows` naming
+  library, function and platform and returns nothing -- a stand-in that returned 0 or
+  an empty table would turn "cannot run here" into a reading -- and `NotWindows` is
+  NOT an `OSError`, shown by a real `except OSError` that must not absorb it, because
+  callers wrap Win32 calls in that handler. §2 THE GUARD ROTS: each module's syntax
+  tree is read, and at module scope `ctypes.WinDLL` / `ctypes.windll` may appear only
+  in the guard's body, with `win32absent` imported in the other arm; three controls
+  (an unguarded binding is flagged with its line, the two arms swapped are flagged,
+  a binding inside a function is not import-time and is not flagged). §3 WINDOWS
+  CHANGED: all six import, and their nine libraries must be the stand-in off Windows
+  and a real `ctypes.WinDLL` ON Windows; `tcptable.connections()` must REFUSE here and
+  return a list there. Every check runs on both platforms and only its requirement
+  differs, so the count is the same -- and **the Windows arm, which is the half that
+  matters, has not been run**: this was written on Linux. Five mutations each redden
+  it (a call that returns 0, `NotWindows` made an `OSError`, a fresh function per
+  access, dunders treated as exports, an unguarded binding added to `keytap.py`).
+  What it bought, measured by a check-by-check diff of all 282 files before and
+  after: `test_shotlabel`, `test_agenttap`, `test_commandertrap`, `test_compositetrap`,
+  `test_gatetrace`, `test_probedoc` and `test_wirecapture` run bare, and so does
+  `test_marks.py`, 179 of 179, which had failed two sections at `tcptable`'s
+  binding; `test_wirecapture.py` scores 46 there, its driver-refusal check running
+  for real where WinDivert cannot load. The same diff found the one regression:
+  `test_codedstr.py` had skipped its corpus section off Windows only because
+  importing `cmsgstream` died on that binding inside an `except Exception`; with the
+  import repaired it reached `vaultpath.require_dir`, whose `SystemExit` is not an
+  `Exception`, and the file died -- its handler now names `SystemExit` too.
+  29 checks, floor 29. ~2 s)

@@ -40,7 +40,20 @@ INVALID_HANDLE_VALUE = wintypes.HANDLE(-1).value
 MAX_MODULE_NAME32 = 255
 MAX_PATH = 260
 
-kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+# Off Windows `ctypes` has no WinDLL, and this line used to raise at IMPORT, taking
+# the pure half of this module with it. On Windows the name below IS ctypes.WinDLL
+# -- the same object, and win32absent is never imported there -- so nothing changed.
+# Elsewhere it is a stand-in that takes the declarations and refuses, by name, the
+# moment something CALLS a function (harness/win32absent.py, 2026-11-27).
+if os.name == "nt":
+    _WinDLL = ctypes.WinDLL
+else:
+    _here = os.path.dirname(os.path.abspath(__file__))
+    if _here not in sys.path:
+        sys.path.insert(0, _here)
+    from win32absent import WinDLL as _WinDLL
+
+kernel32 = _WinDLL("kernel32", use_last_error=True)
 
 
 class MODULEENTRY32W(ctypes.Structure):

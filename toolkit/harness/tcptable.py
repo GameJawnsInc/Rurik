@@ -11,7 +11,9 @@ Reading this table is cheap enough to poll at 20 ms without loading a core.
 """
 
 import ctypes
+import os
 import socket
+import sys
 from ctypes import wintypes
 
 TCP_TABLE_OWNER_PID_ALL = 5
@@ -39,7 +41,20 @@ class MIB_TCPROW_OWNER_PID(ctypes.Structure):
     ]
 
 
-_iphlpapi = ctypes.WinDLL("iphlpapi")
+# Off Windows `ctypes` has no WinDLL, and this line used to raise at IMPORT, taking
+# the pure half of this module with it. On Windows the name below IS ctypes.WinDLL
+# -- the same object, and win32absent is never imported there -- so nothing changed.
+# Elsewhere it is a stand-in that takes the declarations and refuses, by name, the
+# moment something CALLS a function (harness/win32absent.py, 2026-11-27).
+if os.name == "nt":
+    _WinDLL = ctypes.WinDLL
+else:
+    _here = os.path.dirname(os.path.abspath(__file__))
+    if _here not in sys.path:
+        sys.path.insert(0, _here)
+    from win32absent import WinDLL as _WinDLL
+
+_iphlpapi = _WinDLL("iphlpapi")
 _ROW_SIZE = ctypes.sizeof(MIB_TCPROW_OWNER_PID)
 
 

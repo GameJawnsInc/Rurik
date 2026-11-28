@@ -28,6 +28,80 @@ move back.
 
 ---
 
+### Six modules import off Windows -- 2026-11-27 -- **`keytap`, `tcptable`, `drive_client`, `portclaim`, `hwtrap` and `gatetrace` each bound a system DLL at IMPORT, which off Windows raised and took the module's pure half with it. Each now takes `ctypes.WinDLL` itself under `if os.name == "nt":` and a stand-in elsewhere (`harness/win32absent.py`). Eight more test files run bare, `test_marks.py` among them at 179 of 179; the bare tier is 151 green / 0 red of 151 (283 on disk), 8,659 checks, 132 withheld. NOT RUN ON WINDOWS, and the Windows arm is the half that matters.**
+
+**This answers the `--bare` entry below**, whose "Found in passing" lists seven files that pass on Linux once the Win32 bindings are stubbed.
+
+- **The defect.** `kernel32 = ctypes.WinDLL("kernel32", ...)` at module scope, then a
+  column of `argtypes`. Off Windows `ctypes` has no `WinDLL`; the import raises
+  `AttributeError` before the module's first function exists. OBSERVED 2026-11-27,
+  Linux: sixteen test files died there or behind it.
+- **The change, and why this shape.** Each module says once
+
+      if os.name == "nt":
+          _WinDLL = ctypes.WinDLL
+      else:
+          from win32absent import WinDLL as _WinDLL
+
+  and binds through `_WinDLL` (`gatetrace` keeps its own `ctypes.windll.kernel32`
+  line in the first arm). On Windows the name IS `ctypes.WinDLL` -- the same object --
+  and `win32absent` is never imported: no wrapper in the call path, no new import
+  that could fail there. That is deliberate. This was written where it cannot be run
+  on Windows, so the property wanted is one that can be read off the page.
+- **The stand-in never answers.** It hands back the same function object per name and
+  keeps `argtypes` / `restype`, as ctypes does; CALLED, it raises `NotWindows` naming
+  library, function and platform. A stand-in that returned 0 or an empty table would
+  turn "cannot run here" into a measurement -- `tcptable.connections()` would report
+  that no process holds a socket. `NotWindows` is a `RuntimeError`, not an `OSError`:
+  callers wrap Win32 calls in `except OSError`, and the wrong machine is not weather.
+- **`wirecapture._load_windivert`** catches `AttributeError` beside `OSError`, so off
+  Windows it gives its own "WinDivert.dll not loadable" refusal instead of a bare
+  `AttributeError`. On Windows that arm is unreachable.
+- **OBSERVED, a check-by-check diff of all 282 files before and after** (each bare,
+  its own `RURIK_VAULT`):
+  - Now green: `test_shotlabel` 61, `test_agenttap` 24, `test_commandertrap` 31,
+    `test_compositetrap` 83, `test_gatetrace` 35, `test_probedoc` 74,
+    `test_wirecapture` 46 (its driver-refusal check runs for real where WinDivert
+    cannot load), and **`test_marks` 179 of 179** -- its docstring's "no Windows" was
+    false while `section_bind` and `section_channel` raised at `tcptable`'s binding.
+  - **One regression, found only because every file was diffed:** `test_codedstr.py`
+    went green -> dead. It had skipped its corpus section off Windows by accident:
+    importing `cmsgstream` died on the binding inside an `except Exception`. With the
+    import repaired it reached `vaultpath.require_dir`, whose `SystemExit` is not an
+    `Exception`. Its handler names `SystemExit` now. The same file would have died
+    that way on Windows with no vault all along.
+  - **One check that would have gone red on WINDOWS too:** `test_gatetrace.py` reads
+    `gatetrace.py`'s imports against a list of ours and called `win32absent`
+    third-party. Added to the list.
+  - No other check in any file changed from PASS to FAIL.
+- **The rows.** Eight left `suite_needs.toml`. Four that had said `vault` + `windows`
+  are re-measured as `vault` alone (`test_cmsgnames`, `test_cage`,
+  `test_commanderpeek`, `test_livesession`); five keep `windows` with the blocker
+  they now show (`test_keytap` and `test_moralestore` declare their own Windows-only
+  skip; `test_harness`, `test_preflight_owner` and `test_movesync` reach a real Win32
+  call). 140 -> 132: vault 116, windows 15, blender 2, capstone 1. `--bare-audit`:
+  132 still need what they declare, 0 stale.
+- **Prose corrected.** `marks.py` (two passages) and `test_marks.py` (four) said
+  `keytap.py` / `tcptable.py` / `wirecapture` are unimportable off Windows; each now
+  says "until 2026-11-27". No label or condition moved. Not touched: `marks.py`'s
+  `MSG` docstring, "`wintypes` cannot be imported off Windows" -- on this machine
+  (Linux, Python 3.13) `from ctypes import wintypes` imports, and the import-time
+  `WinDLL` was the wall, not `wintypes`.
+- **UNVERIFIED: everything on Windows.** By construction the first arm is the line it
+  always was. What would show otherwise is `test_win32absent.py` section 3, which
+  on Windows requires all nine bound libraries to be real `ctypes.WinDLL` objects and
+  `tcptable.connections()` to return a list -- and that arm has never executed.
+- **Not done.** Seven modules still bind at import without the guard
+  (`clientscan/itemprobe.py`, `movehook/inject.py`, `trnhook/arm64.py`,
+  `trnhook/debugread.py`, `trnhook/eipcontrol.py`, `trnhook/inject.py`,
+  `harness/read_error_dialog.py`); none stood between a test and a bare run. The
+  dozen `C:\gw` guards are untouched.
+- **Tests.** `test_win32absent.py`, new: 29 checks, floor 29, the same count on both
+  platforms; five mutations each redden it. `test_codedstr.py` 12 and two declared
+  skips, as before. TESTS.md entry in this commit.
+
+---
+
 ### Five tests that load a character run on a bare machine -- 2026-11-27 -- **`authsrv.attribute_state` refuses without two tables that live only in the vault's overlay, so seven files died before their first check wherever there is no vault. Five now run bare on the rows `test_weapons.py` already carried, moved to `authsrv/carriedrows.py` as ONE copy; the bare tier is 142 green / 0 red of 142 (282 on disk), 8,097 checks, 140 withheld. Test-only: no server change, no flag. NOT RUN with a vault.**
 
 **This answers the entry below**, whose "Found in passing" names `test_attribspend.py` -- "no vault" in its docstring, dead for want of the overlay's attribute cost rows.

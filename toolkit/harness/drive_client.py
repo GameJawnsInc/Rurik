@@ -211,7 +211,17 @@ def _why(want, pick, others):
 # believe it. Nothing in the tree called it once both call sites moved to
 # `select_run_exe`, which returns the reason as well as the path.
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
+# Off Windows `ctypes` has no WinDLL, and this line used to raise at IMPORT, taking
+# the pure half of this module with it. On Windows the name below IS ctypes.WinDLL
+# -- the same object, and win32absent is never imported there -- so nothing changed.
+# Elsewhere it is a stand-in that takes the declarations and refuses, by name, the
+# moment something CALLS a function (harness/win32absent.py, 2026-11-27).
+if os.name == "nt":
+    _WinDLL = ctypes.WinDLL
+else:
+    from win32absent import WinDLL as _WinDLL
+
+user32 = _WinDLL("user32", use_last_error=True)
 VK_RETURN = 0x0D
 KEYEVENTF_KEYUP = 0x0002
 MAPVK_VK_TO_VSC = 0
@@ -316,7 +326,7 @@ user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
 user32.mouse_event.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,
                                wintypes.DWORD, ctypes.c_void_p]
 
-kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+kernel32 = _WinDLL("kernel32", use_last_error=True)
 kernel32.GetCurrentThreadId.restype = wintypes.DWORD
 SW_RESTORE = 9
 MOUSEEVENTF_LEFTDOWN = 0x0002

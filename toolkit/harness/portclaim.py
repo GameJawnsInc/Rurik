@@ -49,7 +49,17 @@ sys.path.insert(0, TOOLKIT)
 from tcptable import connections  # noqa: E402
 
 
-kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+# Off Windows `ctypes` has no WinDLL, and this line used to raise at IMPORT, taking
+# the pure half of this module with it. On Windows the name below IS ctypes.WinDLL
+# -- the same object, and win32absent is never imported there -- so nothing changed.
+# Elsewhere it is a stand-in that takes the declarations and refuses, by name, the
+# moment something CALLS a function (harness/win32absent.py, 2026-11-27).
+if os.name == "nt":
+    _WinDLL = ctypes.WinDLL
+else:
+    from win32absent import WinDLL as _WinDLL
+
+kernel32 = _WinDLL("kernel32", use_last_error=True)
 # argtypes are not optional: a HANDLE truncated to a 32-bit int silently
 # corrupts every call that receives it back. Same scar as drive_client.
 kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
@@ -68,12 +78,12 @@ PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 # ctypes budget keytap.py runs its cross-process reads on. The split is
 # CommandLineToArgvW rather than shlex because the operand is ANOTHER
 # process's argv: it gets the OS's own quoting rules, not ours.
-ntdll = ctypes.WinDLL("ntdll")
+ntdll = _WinDLL("ntdll")
 ntdll.NtQueryInformationProcess.argtypes = [
     wintypes.HANDLE, wintypes.ULONG, wintypes.LPVOID, wintypes.ULONG,
     ctypes.POINTER(wintypes.ULONG)]
 ntdll.NtQueryInformationProcess.restype = ctypes.c_uint32       # NTSTATUS
-shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+shell32 = _WinDLL("shell32", use_last_error=True)
 shell32.CommandLineToArgvW.argtypes = [wintypes.LPCWSTR,
                                        ctypes.POINTER(ctypes.c_int)]
 shell32.CommandLineToArgvW.restype = ctypes.POINTER(wintypes.LPWSTR)

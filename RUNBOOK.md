@@ -271,8 +271,8 @@ not Windows". So:
 python toolkit/run_suite.py --bare
 ```
 
-**142 of 282 files, 8,097 checks, under a minute**, as measured that day (136 of 281
-when it landed; five files were then made to run bare). It runs every
+**151 of 283 files, 8,659 checks, under a minute**, as measured that day (136 of 281
+when it landed; thirteen files were then made to run bare). It runs every
 file that [`toolkit/suite_needs.toml`](toolkit/suite_needs.toml) does not withhold,
 and it is the whole of what a session without the vault can honestly report. Four
 things to know before relying on it:
@@ -291,7 +291,7 @@ things to know before relying on it:
   `RURIK_VAULT`, aimed at a directory that does not exist, so `--bare` reads no vault
   even where there is one. That is what lets the tier be run on the owner's machine
   before a push. **It has not been yet**: every row was measured on Linux, and a file
-  that dies importing a Win32 API there shows nothing else. Expect the first `--bare`
+  that stops at a real Win32 call there shows nothing else. Expect the first `--bare`
   on Windows to find rows that need `vault` added, and tools that reach the archive
   or the install by a hard-coded path are not hidden from by `RURIK_VAULT`.
 - **Two things about a fresh clone redden it, and both are the clone's to fix.**
@@ -306,7 +306,7 @@ things to know before relying on it:
 python toolkit/run_suite.py --bare-audit
 ```
 
-It runs the 140 WITHHELD files the same way and reports any that pass as `STALE`
+It runs the 132 WITHHELD files the same way and reports any that pass as `STALE`
 (exit 1). A stale row errs in the quiet direction — a smaller tier that is still
 green — so run it when you touch `suite_needs.toml` or make a test stop needing the
 vault. It refuses on a machine that has a vault, because there a pass proves nothing.

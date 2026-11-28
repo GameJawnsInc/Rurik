@@ -560,7 +560,8 @@ def section_hygiene():
         elif isinstance(node, ast.ImportFrom) and node.module:
             mods.add(node.module.split(".")[0])
     local = {"arm64", "inject", "keytap", "vaultpath", "test_gatetrace",
-             "checks", "gatetrace"}
+             "checks", "gatetrace",
+             "win32absent"}      # harness/, ours: what k32 is where there is no Win32
     third = mods - local - set(sys.stdlib_module_names)
     check(not third,
           "gatetrace takes NO third-party import -- carve-out (1) names "

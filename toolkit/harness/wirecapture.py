@@ -524,7 +524,10 @@ def _load_windivert():
             dll = ctypes.WinDLL(os.path.join(d, "WinDivert.dll"), use_last_error=True)
         else:
             dll = ctypes.WinDLL("WinDivert.dll", use_last_error=True)
-    except OSError:
+    except (OSError, AttributeError):
+        # AttributeError is "not Windows": ctypes has no WinDLL there, and the DLL is
+        # as unloadable as on a Windows machine that lacks it. On Windows this arm is
+        # unreachable -- WinDLL exists, and a missing DLL is the OSError it always was.
         raise WinDivertError(
             "WinDivert.dll not loadable. The off-wire capture needs it (CLAUDE.md carve-out,\n"
             "PLAN.md §6.1). Expected at vault/tools/windivert/ (WinDivert.dll +\n"
