@@ -28,6 +28,58 @@ move back.
 
 ---
 
+### WEAPONS-C13 -- 2026-11-28 -- **The five wiki pages WEAPONS-C11 left owed are read. Every record value a page shows agrees with the client table; three readings the server made with no witness gain a second lineage (830's Burning on every tick, 910's single strike with the condition after it, 1380's ramp); Snow Storm's "38 at rank 12" is disputed -- the skill scales on a ten-rank TITLE, not an attribute; five leads are left. Desk work: no server change, no flag, no test moved.**
+
+- **What was owed.** studies/weapons/PLAN.md §45: GWW "Breath of Fire", "Snow Storm", "Ray of
+  Judgment", "Spirit Rift", "Savannah Heat" -- "UNVERIFIED until read ... this lane had no
+  browser". The five `skill_effect` rows each ended "WIKI owed".
+- **How it was read.** ONE MediaWiki API request for eleven titles (the five, and
+  WEAPONS-C12's six), made once through the wiki skill's own client from a cloud container
+  and never retried; revisions as returned. The container's proxy refused the host first
+  ("no rule or network setting allows this host"), and `wiki.guildwars.com` was added to
+  that environment's allowed hosts with the owner's approval. The skill's access notes
+  expect a scripted client to be refused after a small burst; one batched request is
+  inside that burst, n = 1, and is recorded there as a measurement, not a route.
+- **CORROBORATED, client table (38797) + WIKI.** For all five: id, attribute, energy,
+  activation, recharge, area, duration and both progression endpoints, wherever the page
+  shows them.
+- **The three readings.**
+  - 830: WIKI (GWW, "Ray of Judgment" Notes, rev. 2731490): Burning "is refreshed every
+    second", and a target "might burn as long as 7 seconds from a ray cast with a Smiting
+    Prayers rank of 12 to 18". Every tick, five ticks (4 + 3) -- and `effects.interp(1, 3,
+    r)` is 3 on exactly r = 12..18, where truncation gives 15..22, a ceiling 8..15 and a
+    clamp at 15 gives 12 and up. So the page also checks the interpolator from outside:
+    nearest rounding, no clamp past rank 15. It does not reach the half-up / half-even tie.
+  - 910: WIKI ("Spirit Rift", rev. 2697473): "After 3 seconds", and "The Cracked Armor is
+    applied after the damage."
+  - 1380: WIKI ("Savannah Heat" progression, rev. 2640757): "Maximum damage" 75 -> 300, which
+    is the ramp's sum (5 x 15, 20 x 15; ours is 255 at rank 12), and a "+ Fire damage"
+    column 5 -> 20, the page's name for the per-second increment.
+- **DISPUTED: 2222's "38 at rank 12"** (the row, §45's table and the WEAPONS-C11 entry
+  below). WIKI ("Snow Storm", rev. 2733887): `attribute = Deldrimor rank`, 30 at rank 0 and
+  40 at rank 10. A player never holds rank 12 in that title, and at rank 10 is shown 40
+  where rank / 15 gives 37. What a HOSTILE's deals is NOT FOUND on the page. How the client
+  scales a title-linked skill is UNVERIFIED and is a client read. Nothing changed: no
+  player or hero of ours can bring 2222.
+- **Leads, none acted on** (§45 has each with its quote): 830's AI "often will not try to
+  leave until the effect is nearly expired", where ours leave after the second tick; 910 is
+  drawn for its three seconds and ours is not; 1380's animation "combines those of Fire
+  Storm and Searing Heat", which meets the `+0x7c` lead (196 and 1380 share 346); 910
+  "will not fail if your target dies mid-cast", unchecked; 1094 carries overcast 10, which
+  the server does not model anywhere.
+- **The six of WEAPONS-C12** came in the same request and are tabled in §45: each page
+  agrees with C12's labels and supplies the clause it could not number (Searing Heat's 5
+  seconds and its flat 3 s Burning at the end; Maelstrom interrupts SPELLS, per pulse;
+  Churning Earth knocks down a foe "moving faster than normal", Unsteady Ground one that is
+  attacking; Sandstorm's extra damage is "not dealt in a separate packet"). Nothing ships.
+- **Corrected in drafting.** The first draft said the scatter hook "has no per-skill
+  exception". It has one -- a row's `scatters = false` -- which is never, not late.
+- **Files.** `content/world.toml` (five `verified` texts and the block comment; no field
+  moved), studies/weapons/PLAN.md §45, `PLAN.md` §8.1's line, and the wiki skill's access
+  notes. `test_content` 55 and `test_aotrows` 26 bare, as before.
+
+---
+
 ### Six modules import off Windows -- 2026-11-27 -- **`keytap`, `tcptable`, `drive_client`, `portclaim`, `hwtrap` and `gatetrace` each bound a system DLL at IMPORT, which off Windows raised and took the module's pure half with it. Each now takes `ctypes.WinDLL` itself under `if os.name == "nt":` and a stand-in elsewhere (`harness/win32absent.py`). Eight more test files run bare, `test_marks.py` among them at 179 of 179; the bare tier is 151 green / 0 red of 151 (283 on disk), 8,659 checks, 132 withheld. NOT RUN ON WINDOWS, and the Windows arm is the half that matters.**
 
 **This answers the `--bare` entry below**, whose "Found in passing" lists seven files that pass on Linux once the Win32 bindings are stubbed.

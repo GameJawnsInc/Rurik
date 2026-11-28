@@ -3099,8 +3099,9 @@ labels; what it lacked was the area and the seconds."""
 # Storm's OBSERVED shape reused (RECONSTRUCTION): the completion opens the area at the
 # target's position with no word, then a tick per foe inside the record's aoe_range;
 # no ground effect (no `area_visual`: no id is known for any of the five). The wiki
-# pages are OWED -- UNVERIFIED until read (GWW "Breath of Fire", "Snow Storm", "Ray of
-# Judgment", "Spirit Rift", "Savannah Heat"); no repo document cites them yet.
+# pages were OWED and are READ, 2026-11-28 (studies/weapons/PLAN.md 45, WEAPONS-C13):
+# every record value below that a page shows agrees with it, each row's last lines say
+# what its page adds, and 2222's page disputes one figure -- the "38 at rank 12".
 [skill_effect.1094]
 scale_means = "Fire damage"    # the template's FIRE_DAMAGE on the scale slot (str1), 10..40: 34 at rank 12
 damage_type = 5                # fire ([damage_type.table]), the template's own label
@@ -3116,7 +3117,11 @@ skilldesc --row 1094: str3 DURATION AGREE_FLAT 5/5, str1 FIRE_DAMAGE AGREE_PROGR
 flags AREA_ADJACENT, TARGET_FOE; the sentence strikes the foes at the location each second for \
 the duration (paraphrase). So: ticks at +1 .. +5, per foe inside 156 u of the target's position \
 at the completion, the word at the rank's amount. NEVER cast on any live tape (aotjoin P8) -- \
-the wire is Fire Storm's shape, RECONSTRUCTION. WIKI owed (GWW "Breath of Fire")."""
+the wire is Fire Storm's shape, RECONSTRUCTION. WIKI (GWW "Breath of Fire", {{Skill infobox}} + \
+{{Skill progression}}, rev. 2683926 of 2023-02-23, read 2026-11-28): id 1094, Fire Magic, 5 energy, \
+2 s activation, 10 s recharge, aoe adjacent, 'For 5 seconds, foes adjacent to that location are \
+struck for 10...40 fire damage each second', Fire damage 10 -> 40 -- every value above, AGREED. \
+It adds overcast 10, which the record list above does not carry; NOT modelled, as for 192."""
 
 [skill_effect.2222]
 scale_means = "Cold damage"    # the template's COLD_DAMAGE on the scale slot (str1), 30..40: 38 at rank 12
@@ -3132,7 +3137,13 @@ row's own), profession 0, TARGET BYTE 16, aoe_range 156, projectile 2077 (none),
 recharge 10, energy 10. skilldesc --row 2222: str3 DURATION 5/5, str1 COLD_DAMAGE \
 AGREE_PROGRESSION 30/40, flags AREA_ADJACENT, TARGET_FOE; each second for the duration \
 (paraphrase). Ticks at +1 .. +5 per foe inside 156 u. NEVER cast on any live tape (aotjoin P8) \
--- Fire Storm's shape, RECONSTRUCTION. WIKI owed (GWW "Snow Storm")."""
+-- Fire Storm's shape, RECONSTRUCTION. WIKI (GWW "Snow Storm", {{Skill infobox}} + {{Skill \
+progression max10}}, rev. 2733887 of 2026-07-12, read 2026-11-28): id 2222, PvE-only, 10 energy, \
+1 s activation, 10 s recharge, aoe adjacent, 5 seconds, cold damage each second -- AGREED. But its \
+attribute is the DELDRIMOR TITLE RANK, and the progression runs 30 at rank 0 to 40 at rank 10, the \
+track's top: a player never has a rank 12 in it, and one at rank 10 is shown 40 where rank / 15 \
+gives 37. So "38 at rank 12" is this server's attribute interpolator applied to a skill the page \
+says has no attribute; what a HOSTILE's deals is not on the page (NOT FOUND there). Open, weapons 45."""
 
 [skill_effect.830]
 scale_means = "Holy damage"    # the template's HOLY_DAMAGE on the scale slot (str1), 10..50: 42 at rank 12
@@ -3155,7 +3166,15 @@ under apply_condition's longer-stands rule. Holy damage is not armour-respecting
 (ARMOUR_RESPECTING_MEANS) and its wire channel is CASTAI-ZF31's open question (retail's holy \
 rides property 55): this row takes whatever channel the server gives a standalone holy word. \
 NEVER cast on any live tape (aotjoin P8) -- Fire Storm's shape, RECONSTRUCTION. A condition \
-on a FOE sends no [6] id (the known gap, PLAN.md 8.1). WIKI owed (GWW "Ray of Judgment")."""
+on a FOE sends no [6] id (the known gap, PLAN.md 8.1). WIKI (GWW "Ray of Judgment", {{Skill \
+infobox}} + {{Skill progression}} + Notes, rev. 2731490 of 2026-06-26, read 2026-11-28): id 830, \
+Smiting Prayers, elite, 10 energy, 1 s activation, 15 s recharge, aoe adjacent, 5 seconds, holy \
+10 -> 50 and Burning 1 -> 3 each second -- AGREED. Notes: 'Burning is refreshed every second that \
+Ray of Judgment is active, e.g. a stationary target might burn as long as 7 seconds from a ray \
+cast with a Smiting Prayers rank of 12 to 18' -- the every-tick reading above, five ticks (4 + 3), \
+and effects.interp(1, 3, r) is 3 on exactly r = 12..18. Its Anomaly note says AI units often will \
+not try to leave this area until it is nearly expired; ours leave after its second tick, like any \
+area's (SCATTER_AFTER), and `scatters = false` would be never, not late. Open, weapons 45."""
 
 [skill_effect.910]
 scale_means = "Lightning damage"      # the template's LIGHTNING_DAMAGE on the scale slot (str1), 25..125: 105 at rank 12
@@ -3179,7 +3198,14 @@ AFTER that many seconds, and suffer Cracked Armor (paraphrase). So `tick_period`
 duration: one tick at +3.0, the word then Cracked Armor (2077) on each struck foe. Without the \
 period the schedule would be Fire Storm's 1 s -- three strikes at +1 / +2 / +3, the known-bad \
 arm test_aotrows drives red. NEVER cast on any live tape (aotjoin P8) -- RECONSTRUCTION. A \
-condition on a FOE sends no [6] id (the known gap). WIKI owed (GWW "Spirit Rift")."""
+condition on a FOE sends no [6] id (the known gap). WIKI (GWW "Spirit Rift", {{Skill infobox}} + \
+{{Skill progression}} + Notes, rev. 2697473 of 2024-05-31, read 2026-11-28): id 910, Channeling \
+Magic, 10 energy, 2 s activation, 5 s recharge, aoe adjacent, 'After 3 seconds, all adjacent foes \
+are struck for 25...125 lightning damage and suffer from Cracked Armor for 1...20 second[s]' -- \
+the one strike at +3.0 and every value above, AGREED. Notes: 'The Cracked Armor is applied after \
+the damage' (the order above); a 'distinguishable animation during the 3 seconds before it takes \
+effect' (retail DRAWS this area; the server sends no ground effect); and it 'will not fail if \
+your target dies mid-cast' (not checked against the server)."""
 
 [skill_effect.1380]
 scale_means = "Fire damage"    # the template's FIRE_DAMAGE on the scale slot (str1) with FOR_EACH, 5..20: 17 at rank 12
@@ -3200,8 +3226,15 @@ authsrv.area_tick_ramp; --no-area-tick-ramp reverts to a flat tick). The ENABLED
 (5 -> 20) is in NO template slot and is not read; it equals the scale at every rank, so \
 "k x scale" and "scale + (k - 1) x bonus" are the same numbers on this record and nothing here \
 can tell them apart. NEVER cast on any live tape (aotjoin P8) -- Fire Storm's shape, \
-RECONSTRUCTION. WIKI owed (GWW "Savannah Heat"); the monster-AI page the repo holds names it \
-as an area that scatters (vault/research/castai-2026-09-27/wiki-ai-pages.json)."""
+RECONSTRUCTION. WIKI (GWW "Savannah Heat", {{Skill infobox}} + {{Skill progression}} + Trivia, \
+rev. 2640757 of 2019-08-30, read 2026-11-28): id 1380, Fire Magic, elite, 5 energy, 2 s activation, \
+25 s recharge, aoe nearby, 'For 5 seconds, all nearby foes take 5...20 fire damage for each second \
+this spell has been in effect' -- AGREED. The progression lists Fire damage 5 -> 20, '+ Fire damage' \
+5 -> 20 and 'Maximum damage' 75 -> 300: 75 = 5 x (1+2+3+4+5) and 300 = 20 x 15, the ramp's own sum \
+(255 at rank 12), and '+ Fire damage' is the per-second increment -- the page's name for what the \
+unread bonus slot would be. Trivia: its animation 'combines those of Fire Storm and Searing Heat'. \
+The monster-AI page the repo holds names it as an area that scatters \
+(vault/research/castai-2026-09-27/wiki-ai-pages.json)."""
 
 # THE AREA HEXES -- DESKWORK-D6 step 4 (2026-09-27, studies/weapons/PLAN.md 43). The
 # record's type 4 with target byte 16 (`areatime.area_hex_row`, seven rows). A row here
